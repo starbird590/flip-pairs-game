@@ -749,39 +749,15 @@ var FlipPairs;
         return pathBetween(game, first, second);
     }
     FlipPairs.findPath = findPath;
-    function hasLegalMove(game) {
-        const firstByPair = new Map();
-        return game.cards.some((card, index) => {
-            if (card.state === "matched")
-                return false;
-            const first = firstByPair.get(card.pairId);
-            if (first !== undefined)
-                return pathBetween(game, first, index) !== null;
-            firstByPair.set(card.pairId, index);
-            return false;
-        });
-    }
-    function ensureLegalMove(game, random) {
-        if (hasLegalMove(game))
-            return game;
-        const pairIds = shuffle(game.cards.filter(card => card.state === "up").map(card => card.pairId), random);
-        let next = 0;
-        const cards = game.cards.map(card => card.state === "up" ? { ...card, pairId: pairIds[next++] } : card);
-        const shuffled = { ...game, cards, shuffleCount: game.shuffleCount + (game.status === "playing" ? 1 : 0) };
-        if (hasLegalMove(shuffled))
-            return shuffled;
-        for (let first = 0; first < cards.length; first++) {
-            if (cards[first].state === "matched")
-                continue;
-            for (let second = first + 1; second < cards.length; second++) {
-                if (cards[second].state === "matched" || !pathBetween(shuffled, first, second))
-                    continue;
-                const partner = cards.findIndex((card, index) => index !== first && card.state === "up" && card.pairId === cards[first].pairId);
-                [cards[second].pairId, cards[partner].pairId] = [cards[partner].pairId, cards[second].pairId];
-                return shuffled;
+    function findRemovablePair(game, positions) {
+        for (let first = 0; first < positions.length - 1; first++) {
+            for (let second = first + 1; second < positions.length; second++) {
+                if (pathBetween(game, positions[first], positions[second])) {
+                    return [positions[first], positions[second]];
+                }
             }
         }
-        return shuffled;
+        throw new Error("An occupied board must contain a removable pair");
     }
     function createGame(config, level, random = Math.random) {
         const dimensions = config.levels[level];
@@ -797,13 +773,12 @@ var FlipPairs;
             throw new RangeError("The configuration must provide enough unique card IDs.");
         }
         const chosenCards = shuffle(config.cards, random).slice(0, pairCount);
-        const deck = chosenCards.flatMap(card => [card.id, card.id]);
-        const cards = shuffle(deck, random).map((pairId, index) => ({
+        const cards = Array.from({ length: columns * rows }, (_, index) => ({
             id: `card-${index}`,
-            pairId,
+            pairId: "",
             state: "up",
         }));
-        return ensureLegalMove({
+        const game = {
             level,
             columns,
             rows,
@@ -814,8 +789,15 @@ var FlipPairs;
             selected: null,
             connection: null,
             matchedPairs: 0,
-            shuffleCount: 0,
-        }, random);
+        };
+        let occupied = cards.map((_, index) => index);
+        for (const face of chosenCards) {
+            const [first, second] = findRemovablePair(game, shuffle(occupied, random));
+            cards[first] = { ...cards[first], pairId: face.id, state: "matched" };
+            cards[second] = { ...cards[second], pairId: face.id, state: "matched" };
+            occupied = occupied.filter(index => index !== first && index !== second);
+        }
+        return { ...game, cards: cards.map(card => ({ ...card, state: "up" })) };
     }
     FlipPairs.createGame = createGame;
     function startGame(game, nowMs) {
@@ -832,7 +814,7 @@ var FlipPairs;
         return Math.max(0, config.durationMs - Math.max(0, finish - game.startedAt));
     }
     FlipPairs.remainingTime = remainingTime;
-    function advanceGame(game, nowMs, config, random = Math.random) {
+    function advanceGame(game, nowMs, config) {
         if (game.status !== "playing" || game.startedAt === null)
             return game;
         const deadline = game.startedAt + config.durationMs;
@@ -848,16 +830,14 @@ var FlipPairs;
             if (matchedPairs * 2 === cards.length) {
                 return { ...game, status: "won", finishedAt: connection.startedAt };
             }
-            if (nowMs < deadline)
-                return ensureLegalMove(game, random);
         }
         return nowMs >= deadline
             ? { ...game, status: "lost", finishedAt: deadline, selected: null }
             : game;
     }
     FlipPairs.advanceGame = advanceGame;
-    function selectCard(game, cardId, nowMs, config, random = Math.random) {
-        const current = advanceGame(game, nowMs, config, random);
+    function selectCard(game, cardId, nowMs, config) {
+        const current = advanceGame(game, nowMs, config);
         if (current.status !== "playing" || current.connection)
             return current;
         const card = current.cards.find(candidate => candidate.id === cardId && candidate.state === "up");
@@ -1024,7 +1004,6 @@ var FlipPairs;
         let focusBeforeDialog = null;
         let primaryAction;
         let secondaryAction;
-        let showShuffleUntil = 0;
         function tileCenter(tile) {
             let x = tile.offsetWidth / 2;
             let y = tile.offsetHeight / 2;
@@ -1088,16 +1067,6 @@ var FlipPairs;
             context.lineWidth = 2.8;
             context.strokeStyle = "#6d3ea8";
             context.stroke();
-        }
-        function renderCardFace(button, pairId) {
-            const face = button.firstElementChild;
-            const name = face.firstElementChild;
-            const art = faces.get(pairId);
-            name.textContent = art?.label ?? "?";
-            delete face.dataset.artLoaded;
-            face.querySelector("img")?.remove();
-            addOptionalImage(face, art?.image ?? null, packagedArt[pairId]);
-            button.dataset.pair = pairId;
         }
         function closeDialog(restoreFocus = true) {
             if (modal.hidden)
@@ -1177,10 +1146,7 @@ var FlipPairs;
                 button.dataset.selected = String(selected);
                 button.dataset.linking = String(linking);
                 button.setAttribute("aria-pressed", String(selected));
-                const changedPair = button.dataset.pair !== card.pairId;
-                if (changedPair)
-                    renderCardFace(button, card.pairId);
-                if (button.dataset.state === card.state && !changedPair)
+                if (button.dataset.state === card.state)
                     return;
                 button.dataset.state = card.state;
                 button.tabIndex = card.state === "matched" ? -1 : 0;
@@ -1210,7 +1176,7 @@ var FlipPairs;
                 matchedCount.textContent = count;
             const statusText = {
                 ready: "点击开始后计时",
-                playing: now < showShuffleUntil ? "已重排剩余牌" : "连线最多拐两次",
+                playing: "连线最多拐两次",
                 won: "全部配对完成",
                 lost: "本局时间已到",
             }[current.status];
@@ -1220,7 +1186,6 @@ var FlipPairs;
         function startRound(level, focusStart = false) {
             closeDialog(false);
             current = FlipPairs.createGame(config, level);
-            showShuffleUntil = 0;
             board.style.setProperty("--columns", String(current.columns));
             board.style.setProperty("--rows", String(current.rows));
             element("board-kicker").textContent = `第 ${level + 1} 关 / 共 ${config.levels.length} 关`;
@@ -1236,7 +1201,10 @@ var FlipPairs;
                 face.setAttribute("aria-hidden", "true");
                 const symbol = document.createElement("span");
                 symbol.className = "card-symbol";
+                const art = faces.get(card.pairId);
+                symbol.textContent = art?.label ?? "?";
                 face.append(symbol);
+                addOptionalImage(face, art?.image ?? null, packagedArt[card.pairId]);
                 button.append(face);
                 button.addEventListener("click", () => {
                     if (current.connection)
@@ -1258,7 +1226,7 @@ var FlipPairs;
                 startRound(level, true);
                 return;
             }
-            openDialog("当前对局", title, "继续后会重新洗牌并开始一局新游戏。", {
+            openDialog("当前对局", title, "开始新局会结束当前对局，并生成新的棋盘。", {
                 label: "开始新局",
                 run: () => startRound(level, true),
             }, { label: "继续当前对局", run: closeDialog });
@@ -1294,8 +1262,6 @@ var FlipPairs;
         function applyState(next, now) {
             const previous = current;
             current = next;
-            if (next.shuffleCount > previous.shuffleCount)
-                showShuffleUntil = now + 2200;
             if (next !== previous)
                 updateBoard();
             updateRound(now);
@@ -1309,7 +1275,7 @@ var FlipPairs;
             const duration = config.durationMs % 60_000 === 0
                 ? `${config.durationMs / 60_000} 分钟`
                 : `${config.durationMs / 1000} 秒`;
-            const message = `点选两张相同的牌。连线只走横竖方向，可以经过空格或绕棋盘外沿，最多拐两次弯。点击开始后，${duration}内消除所有牌即可通关。无牌可连时，剩余牌会自动重排。`;
+            const message = `点选两张相同的牌。连线只走横竖方向，可以经过空格或绕棋盘外沿，最多拐两次弯。点击开始后，${duration}内消除所有牌即可通关。每局棋盘都有解，消除后原位留空。`;
             openDialog("游戏规则", "怎么连线？", message, {
                 label: "回到棋盘",
                 run: closeDialog,
