@@ -697,7 +697,7 @@ html[data-game-fit], html[data-game-fit] body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#online-board .card[data-bonus="true"] .card-face {
+:is(#online-board, #opponent-preview-board) .card[data-bonus="true"] .card-face {
   border-color: #b98954;
   background: #fff2db;
   color: #754916;
@@ -706,7 +706,7 @@ html[data-game-fit], html[data-game-fit] body {
   border-color: #6d4a96;
   background: #f0e6fb;
 }
-#online-board .card[data-covered="true"] .card-face {
+:is(#online-board, #opponent-preview-board) .card[data-covered="true"] .card-face {
   border-color: #8f819b;
   background: repeating-linear-gradient(-42deg, #a291b2 0 4px, #ac9bbb 4px 7px);
 }
@@ -714,17 +714,17 @@ html[data-game-fit], html[data-game-fit] body {
   border-color: #41286b;
   box-shadow: inset 0 0 0 2px #41286b;
 }
-#online-board .card[data-covered="true"] .card-face > * { visibility: hidden; }
-#online-board .card[data-locked="true"] .card-face { box-shadow: inset 0 0 0 1px #7d3f64; }
-#online-board .card[data-locked="true"]::before,
-#online-board .card[data-locked="true"]::after {
+:is(#online-board, #opponent-preview-board) .card[data-covered="true"] .card-face > * { visibility: hidden; }
+:is(#online-board, #opponent-preview-board) .card[data-locked="true"] .card-face { box-shadow: inset 0 0 0 1px #7d3f64; }
+:is(#online-board, #opponent-preview-board) .card[data-locked="true"]::before,
+:is(#online-board, #opponent-preview-board) .card[data-locked="true"]::after {
   position: absolute;
   right: 3px;
   z-index: 1;
   content: "";
   pointer-events: none;
 }
-#online-board .card[data-locked="true"]::before {
+:is(#online-board, #opponent-preview-board) .card[data-locked="true"]::before {
   top: 2px;
   right: 5px;
   width: 7px;
@@ -732,13 +732,115 @@ html[data-game-fit], html[data-game-fit] body {
   border: 1.5px solid #602746;
   border-radius: 5px 5px 0 0;
 }
-#online-board .card[data-locked="true"]::after {
+:is(#online-board, #opponent-preview-board) .card[data-locked="true"]::after {
   top: 7px;
   width: 11px;
   height: 7px;
   border-radius: 2px;
   background: #602746;
   box-shadow: 0 0 0 1px #fffdf8;
+}
+
+#online-match .sidebar {
+  align-self: stretch;
+  grid-template-rows: auto auto 1fr;
+}
+.online-opponent-preview {
+  display: flex;
+  align-self: end;
+  align-items: end;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+#opponent-preview-toggle { order: 1; }
+#opponent-preview-toggle::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(1px) rotate(225deg);
+}
+#opponent-preview-toggle[aria-expanded="true"]::after {
+  transform: translateY(-2px) rotate(45deg);
+}
+.online-opponent-panel {
+  width: min(100%, 236px);
+  padding: 5px;
+  border: 1px solid #ded1ea;
+  border-radius: 12px;
+  background: #fffdf8;
+  box-shadow: 0 6px 22px #30253822;
+}
+#opponent-preview-status {
+  margin: 0;
+  padding: 7px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.online-opponent-frame {
+  position: relative;
+  padding: 4px;
+  border-radius: 8px;
+  background: #f2edf6;
+}
+#opponent-preview-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  aspect-ratio: 1.25;
+  pointer-events: none;
+}
+#opponent-preview-board .card {
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 3px;
+}
+#opponent-preview-board .card-face { box-shadow: inset 0 0 0 1px #fff; }
+#opponent-preview-board .card-symbol {
+  padding: 0;
+  font-size: clamp(8px, 44cqi, 12px);
+  letter-spacing: -.06em;
+}
+#opponent-preview-board .card[data-state="matched"] {
+  opacity: 0;
+  animation: none;
+}
+#opponent-preview-board .card[data-locked="true"]::before {
+  top: 1px;
+  right: 2px;
+  width: 4px;
+  height: 4px;
+  border-width: 1px;
+}
+#opponent-preview-board .card[data-locked="true"]::after {
+  top: 4px;
+  right: 1px;
+  width: 6px;
+  height: 4px;
+  border-radius: 1px;
+}
+
+:where(#stage[data-fit]) #online-match .sidebar {
+  position: relative;
+  grid-template-rows: auto auto;
+  padding-bottom: 29px;
+  overflow: visible;
+}
+:where(#stage[data-fit]) .online-opponent-preview {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+:where(#stage[data-fit]) #opponent-preview-toggle { pointer-events: auto; }
+:where(#stage[data-fit]) .online-opponent-panel {
+  width: min(100%, 184px, calc(var(--stage-height) - 48px));
 }
 
 :where(#stage[data-fit]) .online-clock { font-size: 26px; }
@@ -888,6 +990,17 @@ html[data-game-fit], html[data-game-fit] body {
               <button class="icon-button" data-attack="cover" type="button" disabled>遮挡</button>
               <button class="icon-button" data-attack="add" type="button" disabled>加牌</button>
               <button class="icon-button" data-attack="lock" type="button" disabled>锁牌</button>
+            </div>
+          </section>
+          <section class="online-opponent-preview" aria-label="对手棋盘预览">
+            <button class="icon-button" id="opponent-preview-toggle" type="button"
+              aria-controls="opponent-preview-panel" aria-expanded="false">对手棋盘</button>
+            <div class="online-opponent-panel" id="opponent-preview-panel" hidden>
+              <p id="opponent-preview-status" role="status" hidden></p>
+              <div class="online-opponent-frame" id="opponent-preview-frame">
+                <div id="opponent-preview-board" role="img" aria-label="对手的棋盘"></div>
+                <canvas class="connection-path" id="opponent-preview-canvas" aria-hidden="true" hidden></canvas>
+              </div>
             </div>
           </section>
         </aside>
@@ -1217,6 +1330,7 @@ var FlipPairs;
 var FlipPairs;
 (function (FlipPairs) {
     const onlineSessionKey = "classic-link-pairs-online-open-v1";
+    const opponentPreviewKey = "classic-link-pairs-opponent-preview";
     const endReason = {
         clear: "已有玩家清盘",
         timeout: "时间到",
@@ -1243,7 +1357,7 @@ var FlipPairs;
         }
         return { x, y };
     }
-    function paintConnection(canvas, frame, tiles, columns, rows, path) {
+    function paintConnection(canvas, frame, tiles, columns, rows, path, strokeScale = 1) {
         canvas.hidden = !path?.length || !tiles.length;
         if (!path?.length || !tiles.length)
             return;
@@ -1290,15 +1404,16 @@ var FlipPairs;
         });
         context.lineJoin = "round";
         context.lineCap = "round";
-        context.lineWidth = 5;
+        context.lineWidth = 5 * strokeScale;
         context.strokeStyle = "#fffdf8";
         context.stroke();
-        context.lineWidth = 2.8;
+        context.lineWidth = 2.8 * strokeScale;
         context.strokeStyle = "#6d3ea8";
         context.stroke();
     }
     FlipPairs.paintConnection = paintConnection;
     function mountOnline(config, request, addArt, confirmEntry) {
+        const stage = onlineElement("stage");
         const solo = onlineElement("shell");
         const shell = onlineElement("online-shell");
         const entry = onlineElement("online-button");
@@ -1324,6 +1439,12 @@ var FlipPairs;
         const energy = onlineElement("online-energy");
         const energyFill = onlineElement("online-energy-fill");
         const combo = onlineElement("online-combo");
+        const previewToggle = onlineElement("opponent-preview-toggle");
+        const previewPanel = onlineElement("opponent-preview-panel");
+        const previewStatus = onlineElement("opponent-preview-status");
+        const previewFrame = onlineElement("opponent-preview-frame");
+        const previewBoard = onlineElement("opponent-preview-board");
+        const previewCanvas = onlineElement("opponent-preview-canvas");
         const winsButton = onlineElement("online-wins-button");
         const winsModal = onlineElement("online-wins-modal");
         const winsClose = onlineElement("online-wins-close");
@@ -1332,7 +1453,7 @@ var FlipPairs;
         const attacks = Array.from(shell.querySelectorAll("[data-attack]"));
         const faces = new Map(config.cards.map((card) => [card.id, card]));
         const tiles = [];
-        const tileLabels = [];
+        const previewTiles = [];
         let snapshot = { status: "idle", nowMs: 0 };
         let syncAt = 0;
         let selected = null;
@@ -1342,11 +1463,20 @@ var FlipPairs;
         let message = "";
         let messageUntil = 0;
         let shownFlash = null;
+        let shownOpponentFlash = null;
+        let previewPreference = null;
         let previousPhase = null;
         let winsHost = null;
         let winsInvoker = null;
         board.style.setProperty("--rows", "8");
         board.style.setProperty("--columns", "8");
+        try {
+            const storedPreview = sessionStorage.getItem(opponentPreviewKey);
+            if (storedPreview !== null)
+                previewPreference = storedPreview === "1";
+        }
+        catch {
+        }
         function keepOnline(active) {
             try {
                 if (active)
@@ -1368,26 +1498,79 @@ var FlipPairs;
             if (element.textContent !== text)
                 element.textContent = text;
         }
-        function updateArt(button, index, pairId) {
-            if (button.dataset.pair === pairId)
-                return;
-            button.dataset.pair = pairId;
-            const face = button.firstElementChild;
+        function updateArt(tile, pairId) {
+            const key = pairId ?? "";
+            if (tile.dataset.pair === key)
+                return tile.dataset.label ?? "";
+            tile.dataset.pair = key;
+            const face = tile.firstElementChild;
+            delete face.dataset.artLoaded;
+            if (pairId === null) {
+                delete tile.dataset.label;
+                tile.dataset.bonus = "false";
+                face.replaceChildren();
+                return "";
+            }
             const symbol = document.createElement("span");
             symbol.className = "card-symbol";
             const art = faces.get(pairId);
             const bonus = /^bonus-(\d+)$/.exec(pairId)?.[1];
             const label = bonus ? `干扰牌 ${bonus}` : art?.label ?? "牌";
             symbol.textContent = bonus ? `＋${bonus}` : label;
-            tileLabels[index] = label;
-            button.dataset.bonus = String(Boolean(bonus));
-            delete face.dataset.artLoaded;
+            tile.dataset.label = label;
+            tile.dataset.bonus = String(Boolean(bonus));
             face.replaceChildren(symbol);
             if (!bonus)
                 addArt(face, art?.image ?? null, packagedArt[pairId]);
+            return label;
         }
         function drawFlash() {
             paintConnection(canvas, frame, tiles, 8, 8, shownFlash?.path);
+        }
+        function drawOpponentFlash() {
+            paintConnection(previewCanvas, previewFrame, previewTiles, 8, 8, shownOpponentFlash?.path, 0.55);
+        }
+        function previewOpen() {
+            return previewPreference ?? !stage.hasAttribute("data-compact");
+        }
+        function renderOpponentPreview(match, phase, current) {
+            const open = previewOpen();
+            if (previewToggle.getAttribute("aria-expanded") !== String(open))
+                previewToggle.setAttribute("aria-expanded", String(open));
+            previewPanel.hidden = !open;
+            if (!open) {
+                shownOpponentFlash = null;
+                previewCanvas.hidden = true;
+                return;
+            }
+            const opponentTiles = match.opponentTiles;
+            const ready = phase !== "countdown" && opponentTiles?.length === previewTiles.length;
+            previewStatus.hidden = ready;
+            previewFrame.hidden = !ready;
+            if (!ready) {
+                changeText(previewStatus, phase === "countdown" ? "开局后同步棋盘" : "正在同步对手棋盘…");
+                shownOpponentFlash = null;
+                previewCanvas.hidden = true;
+                return;
+            }
+            const summary = `对手棋盘 · 剩余 ${match.opponentRemaining} 对`;
+            if (previewBoard.getAttribute("aria-label") !== summary)
+                previewBoard.setAttribute("aria-label", summary);
+            for (const [index, opponentTile] of opponentTiles.entries()) {
+                const tile = previewTiles[index];
+                const visible = opponentTile.state === "up";
+                const covered = visible && (opponentTile.pairId === null || opponentTile.coverUntil > current);
+                updateArt(tile, visible && !covered ? opponentTile.pairId : null);
+                tile.dataset.state = opponentTile.state;
+                tile.dataset.covered = String(covered);
+                tile.dataset.locked = String(visible && opponentTile.lockUntil > current);
+            }
+            const flash = phase === "playing" && match.opponentFlash
+                && current - match.opponentFlash.atMs < 1000 ? match.opponentFlash : null;
+            if (shownOpponentFlash !== flash) {
+                shownOpponentFlash = flash;
+                drawOpponentFlash();
+            }
         }
         function render() {
             if (shell.hidden)
@@ -1409,6 +1592,7 @@ var FlipPairs;
                     ? "正在等待另一位玩家…" : "和另一位玩家同时开始，先清盘获胜。"));
                 return;
             }
+            renderOpponentPreview(match, phase, current);
             const remainingTime = match.deadlineMs - current;
             const elapsed = Math.max(0, Math.min(match.deadlineMs, match.finishedAtMs ?? current) - match.startedAtMs);
             changeText(clock, onlineTime(phase === "countdown" ? match.deadlineMs - match.startedAtMs
@@ -1446,7 +1630,7 @@ var FlipPairs;
             const flash = playing && match.flash && current - match.flash.atMs < config.connectionMs ? match.flash : null;
             for (const [index, tile] of match.tiles.entries()) {
                 const button = tiles[index];
-                updateArt(button, index, tile.pairId);
+                const tileLabel = updateArt(button, tile.pairId);
                 const locked = tile.state === "up" && tile.lockUntil > current;
                 const covered = tile.state === "up" && tile.coverUntil > current;
                 const matched = tile.state === "matched";
@@ -1456,7 +1640,7 @@ var FlipPairs;
                 button.dataset.covered = String(covered);
                 button.disabled = !playing || matched || locked;
                 button.setAttribute("aria-pressed", String(selected === index));
-                const label = `第 ${Math.floor(index / 8) + 1} 行第 ${index % 8 + 1} 列，${covered ? "已遮挡" : tileLabels[index]}${locked ? "，已锁定" : ""}`;
+                const label = `第 ${Math.floor(index / 8) + 1} 行第 ${index % 8 + 1} 列，${covered ? "已遮挡" : tileLabel}${locked ? "，已锁定" : ""}`;
                 if (button.getAttribute("aria-label") !== label)
                     button.setAttribute("aria-label", label);
             }
@@ -1537,8 +1721,16 @@ var FlipPairs;
             button.append(face);
             button.addEventListener("click", () => selectTile(index));
             tiles.push(button);
+            const previewTile = document.createElement("span");
+            previewTile.className = "card";
+            previewTile.setAttribute("aria-hidden", "true");
+            const previewFace = document.createElement("span");
+            previewFace.className = "card-face";
+            previewTile.append(previewFace);
+            previewTiles.push(previewTile);
         }
         board.append(...tiles);
+        previewBoard.append(...previewTiles);
         board.addEventListener("keydown", (event) => {
             if (!(event.target instanceof HTMLButtonElement))
                 return;
@@ -1653,6 +1845,16 @@ var FlipPairs;
         const observer = new ResizeObserver(drawFlash);
         observer.observe(frame);
         observer.observe(board);
+        new ResizeObserver(drawOpponentFlash).observe(previewFrame);
+        previewToggle.addEventListener("click", () => {
+            previewPreference = !previewOpen();
+            try {
+                sessionStorage.setItem(opponentPreviewKey, previewPreference ? "1" : "0");
+            }
+            catch {
+            }
+            render();
+        });
         window.setInterval(poll, 720);
         window.setInterval(render, 100);
         let restoring = false;
