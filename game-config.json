@@ -2,45 +2,221 @@
   "durationMs": 240000,
   "connectionMs": 200,
   "levels": [
-    { "columns": 4, "rows": 4 },
-    { "columns": 6, "rows": 5 },
-    { "columns": 6, "rows": 6 },
-    { "columns": 8, "rows": 7 },
-    { "columns": 8, "rows": 8 }
+    {
+      "columns": 4,
+      "rows": 4
+    },
+    {
+      "columns": 6,
+      "rows": 5
+    },
+    {
+      "columns": 6,
+      "rows": 6
+    },
+    {
+      "columns": 8,
+      "rows": 7
+    },
+    {
+      "columns": 8,
+      "rows": 8
+    }
   ],
   "cards": [
-    { "id": "apple", "label": "苹果", "symbol": "🍎", "image": null },
-    { "id": "banana", "label": "香蕉", "symbol": "🍌", "image": null },
-    { "id": "kiwi", "label": "猕猴桃", "symbol": "🥝", "image": null },
-    { "id": "pear", "label": "梨", "symbol": "🍐", "image": null },
-    { "id": "lemon", "label": "柠檬", "symbol": "🍋", "image": null },
-    { "id": "grapes", "label": "葡萄", "symbol": "🍇", "image": null },
-    { "id": "strawberry", "label": "草莓", "symbol": "🍓", "image": null },
-    { "id": "pineapple", "label": "菠萝", "symbol": "🍍", "image": null },
-    { "id": "cherries", "label": "樱桃", "symbol": "🍒", "image": null },
-    { "id": "peach", "label": "桃子", "symbol": "🍑", "image": null },
-    { "id": "watermelon", "label": "西瓜", "symbol": "🍉", "image": null },
-    { "id": "coconut", "label": "椰子", "symbol": "🥥", "image": null },
-    { "id": "mango", "label": "芒果", "symbol": "🥭", "image": null },
-    { "id": "blueberries", "label": "蓝莓", "symbol": "🫐", "image": null },
-    { "id": "broccoli", "label": "西兰花", "symbol": "🥦", "image": null },
-    { "id": "carrot", "label": "胡萝卜", "symbol": "🥕", "image": null },
-    { "id": "corn", "label": "玉米", "symbol": "🌽", "image": null },
-    { "id": "tomato", "label": "番茄", "symbol": "🍅", "image": null },
-    { "id": "eggplant", "label": "茄子", "symbol": "🍆", "image": null },
-    { "id": "cucumber", "label": "黄瓜", "symbol": "🥒", "image": null },
-    { "id": "mushroom", "label": "蘑菇", "symbol": "🍄", "image": null },
-    { "id": "chili", "label": "辣椒", "symbol": "🌶️", "image": null },
-    { "id": "bell-pepper", "label": "甜椒", "symbol": "🫑", "image": null },
-    { "id": "leafy-greens", "label": "青菜", "symbol": "🥬", "image": null },
-    { "id": "doughnut", "label": "甜甜圈", "symbol": "🍩", "image": null },
-    { "id": "cookie", "label": "曲奇", "symbol": "🍪", "image": null },
-    { "id": "cake", "label": "蛋糕", "symbol": "🍰", "image": null },
-    { "id": "ice-cream", "label": "冰淇淋", "symbol": "🍦", "image": null },
-    { "id": "chocolate", "label": "巧克力", "symbol": "🍫", "image": null },
-    { "id": "pie", "label": "馅饼", "symbol": "🥧", "image": null },
-    { "id": "cupcake", "label": "纸杯蛋糕", "symbol": "🧁", "image": null },
-    { "id": "lollipop", "label": "棒棒糖", "symbol": "🍭", "image": null }
+    {
+      "id": "apple",
+      "label": "苹果",
+      "symbol": "🍎",
+      "image": null
+    },
+    {
+      "id": "banana",
+      "label": "香蕉",
+      "symbol": "🍌",
+      "image": null
+    },
+    {
+      "id": "kiwi",
+      "label": "猕猴桃",
+      "symbol": "🥝",
+      "image": null
+    },
+    {
+      "id": "pear",
+      "label": "梨",
+      "symbol": "🍐",
+      "image": null
+    },
+    {
+      "id": "lemon",
+      "label": "柠檬",
+      "symbol": "🍋",
+      "image": null
+    },
+    {
+      "id": "grapes",
+      "label": "葡萄",
+      "symbol": "🍇",
+      "image": null
+    },
+    {
+      "id": "strawberry",
+      "label": "草莓",
+      "symbol": "🍓",
+      "image": null
+    },
+    {
+      "id": "pineapple",
+      "label": "菠萝",
+      "symbol": "🍍",
+      "image": null
+    },
+    {
+      "id": "cherries",
+      "label": "樱桃",
+      "symbol": "🍒",
+      "image": null
+    },
+    {
+      "id": "peach",
+      "label": "桃子",
+      "symbol": "🍑",
+      "image": null
+    },
+    {
+      "id": "watermelon",
+      "label": "西瓜",
+      "symbol": "🍉",
+      "image": null
+    },
+    {
+      "id": "coconut",
+      "label": "椰子",
+      "symbol": "🥥",
+      "image": null
+    },
+    {
+      "id": "mango",
+      "label": "芒果",
+      "symbol": "🥭",
+      "image": null
+    },
+    {
+      "id": "blueberries",
+      "label": "蓝莓",
+      "symbol": "🫐",
+      "image": null
+    },
+    {
+      "id": "broccoli",
+      "label": "西兰花",
+      "symbol": "🥦",
+      "image": null
+    },
+    {
+      "id": "carrot",
+      "label": "胡萝卜",
+      "symbol": "🥕",
+      "image": null
+    },
+    {
+      "id": "corn",
+      "label": "玉米",
+      "symbol": "🌽",
+      "image": null
+    },
+    {
+      "id": "tomato",
+      "label": "番茄",
+      "symbol": "🍅",
+      "image": null
+    },
+    {
+      "id": "eggplant",
+      "label": "茄子",
+      "symbol": "🍆",
+      "image": null
+    },
+    {
+      "id": "cucumber",
+      "label": "黄瓜",
+      "symbol": "🥒",
+      "image": null
+    },
+    {
+      "id": "mushroom",
+      "label": "蘑菇",
+      "symbol": "🍄",
+      "image": null
+    },
+    {
+      "id": "chili",
+      "label": "辣椒",
+      "symbol": "🌶️",
+      "image": null
+    },
+    {
+      "id": "bell-pepper",
+      "label": "甜椒",
+      "symbol": "🫑",
+      "image": null
+    },
+    {
+      "id": "leafy-greens",
+      "label": "青菜",
+      "symbol": "🥬",
+      "image": null
+    },
+    {
+      "id": "doughnut",
+      "label": "甜甜圈",
+      "symbol": "🍩",
+      "image": null
+    },
+    {
+      "id": "cookie",
+      "label": "曲奇",
+      "symbol": "🍪",
+      "image": null
+    },
+    {
+      "id": "cake",
+      "label": "蛋糕",
+      "symbol": "🍰",
+      "image": null
+    },
+    {
+      "id": "ice-cream",
+      "label": "冰淇淋",
+      "symbol": "🍦",
+      "image": null
+    },
+    {
+      "id": "chocolate",
+      "label": "巧克力",
+      "symbol": "🍫",
+      "image": null
+    },
+    {
+      "id": "pie",
+      "label": "馅饼",
+      "symbol": "🥧",
+      "image": null
+    },
+    {
+      "id": "cupcake",
+      "label": "纸杯蛋糕",
+      "symbol": "🧁",
+      "image": null
+    },
+    {
+      "id": "lollipop",
+      "label": "棒棒糖",
+      "symbol": "🍭",
+      "image": null
+    }
   ],
-  "backImage": null
+  "backImage": null,
+  "leaderboardApi": "https://flip-pairs-rank-590.pages.dev"
 }
