@@ -1,6 +1,6 @@
 {
   "durationMs": 240000,
-  "mismatchMs": 800,
+  "connectionMs": 200,
   "levels": [
     { "columns": 4, "rows": 4 },
     { "columns": 6, "rows": 5 },
