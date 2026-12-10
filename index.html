@@ -620,7 +620,7 @@ html[data-game-fit], html[data-game-fit] body {
             <div class="board" id="board" aria-label="连连看棋盘" role="group" inert></div>
             <canvas class="connection-path" id="connection-path" aria-hidden="true" hidden></canvas>
             <div class="board-start" id="board-start">
-              <button class="board-start-button" id="start-button" type="button">开始本关</button>
+              <button class="board-start-button" id="start-button" type="button" disabled>载入中…</button>
             </div>
           </div>
           <footer class="board-footer">
@@ -1357,6 +1357,8 @@ var FlipPairs;
         if (config.backImage)
             addOptionalImage(boardStart, config.backImage);
         startRound(Math.min(progress.completed, finalLevel));
+        startButton.textContent = "开始本关";
+        startButton.disabled = false;
         const viewportObserver = new ResizeObserver(drawConnection);
         viewportObserver.observe(frame);
         viewportObserver.observe(board);
