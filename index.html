@@ -813,7 +813,85 @@ var FlipPairs;
         }
         throw new Error("An occupied board must contain a removable pair");
     }
-    function createGame(config, level, random = Math.random) {
+    const finalLevel = 4;
+    const finalSize = 8;
+    const maxAdjacentPairs = 3;
+    const routeSearchLimit = 96;
+    function areAdjacent(first, second, columns) {
+        return Math.abs(Math.floor(first / columns) - Math.floor(second / columns))
+            + Math.abs(first % columns - second % columns) === 1;
+    }
+    function preferBentPair(game, positions, allowAdjacent) {
+        let adjacent = null;
+        let best = null;
+        let bestPoints = 0;
+        let checked = 0;
+        for (let offset = 1; offset <= positions.length / 2; offset++) {
+            const limit = offset * 2 === positions.length ? offset : positions.length;
+            for (let index = 0; index < limit; index++) {
+                const first = positions[index];
+                const second = positions[(index + offset) % positions.length];
+                if (areAdjacent(first, second, game.columns)) {
+                    if (allowAdjacent)
+                        adjacent ??= [first, second];
+                    continue;
+                }
+                if (checked++ === routeSearchLimit)
+                    return best ?? adjacent;
+                const pointCount = pathBetween(game, first, second)?.length ?? 0;
+                if (pointCount === 4)
+                    return [first, second];
+                if (pointCount > bestPoints) {
+                    best = [first, second];
+                    bestPoints = pointCount;
+                }
+            }
+        }
+        return best ?? adjacent;
+    }
+    const finalFallback = [
+        [0, 4], [1, 5], [2, 6], [3, 7], [56, 60], [57, 61], [58, 62], [59, 63],
+        [8, 32], [16, 40], [24, 48], [15, 39], [23, 47], [31, 55],
+        [9, 12], [10, 13], [11, 14], [49, 52], [50, 53], [51, 54],
+        [17, 33], [25, 41], [22, 38], [30, 46],
+        [18, 20], [21, 37], [45, 43], [42, 26], [19, 29], [44, 34],
+        [27, 28], [35, 36],
+    ];
+    function rotatedFallback(random) {
+        const turns = Math.floor(random() * 4);
+        const mirrored = random() < 0.5;
+        function transform(index) {
+            let row = Math.floor(index / finalSize);
+            let column = index % finalSize;
+            if (mirrored)
+                column = finalSize - 1 - column;
+            for (let turn = 0; turn < turns; turn++) {
+                [row, column] = [column, finalSize - 1 - row];
+            }
+            return row * finalSize + column;
+        }
+        return finalFallback.map(([first, second]) => [transform(first), transform(second)]);
+    }
+    function finalRemovalOrder(game, random) {
+        const board = { ...game, cards: game.cards.slice() };
+        const pairs = [];
+        let occupied = board.cards.map((_, index) => index);
+        let adjacentCount = 0;
+        while (occupied.length) {
+            const pair = preferBentPair(board, shuffle(occupied, random), adjacentCount < maxAdjacentPairs);
+            if (!pair)
+                return rotatedFallback(random);
+            const [first, second] = pair;
+            pairs.push(pair);
+            if (areAdjacent(first, second, board.columns))
+                adjacentCount++;
+            board.cards[first] = { ...board.cards[first], state: "matched" };
+            board.cards[second] = { ...board.cards[second], state: "matched" };
+            occupied = occupied.filter(index => index !== first && index !== second);
+        }
+        return pairs;
+    }
+    function createGame(config, level, random = Math.random, boardVersion = 2) {
         const dimensions = config.levels[level];
         if (!dimensions) {
             throw new RangeError(`Unknown level: ${level}`);
@@ -844,6 +922,13 @@ var FlipPairs;
             connection: null,
             matchedPairs: 0,
         };
+        if (boardVersion === 2 && level === finalLevel && columns === finalSize && rows === finalSize) {
+            finalRemovalOrder(game, random).forEach(([first, second], index) => {
+                cards[first].pairId = chosenCards[index].id;
+                cards[second].pairId = chosenCards[index].id;
+            });
+            return game;
+        }
         let occupied = cards.map((_, index) => index);
         for (const face of chosenCards) {
             const [first, second] = findRemovablePair(game, shuffle(occupied, random));
@@ -1498,21 +1583,26 @@ var FlipPairs;
             startButton.textContent = "正在取棋盘…";
             const requestedAt = performance.now();
             try {
-                const { runId, seed, startedAtMs } = await leaderboardRequest("/api/runs", "POST", {});
+                const { runId, seed, startedAtMs, boardVersion = 1 } = await leaderboardRequest("/api/runs", "POST", { boardVersion: 2 });
                 if (!uuidPattern.test(runId) || !Number.isSafeInteger(seed) || !Number.isFinite(startedAtMs)) {
                     throw new Error("Invalid ranked round");
+                }
+                if (boardVersion !== 1 && boardVersion !== 2) {
+                    throw new LeaderboardError("请刷新页面后重新开始第五关。", 409);
                 }
                 const receivedAt = performance.now();
                 const age = Math.min(receivedAt - requestedAt, Math.max(0, Date.now() - startedAtMs));
                 rankedRun = { runId, moves: [] };
-                current = FlipPairs.createGame(config, finalLevel, FlipPairs.seededRandom(seed));
+                current = FlipPairs.createGame(config, finalLevel, FlipPairs.seededRandom(seed), boardVersion);
                 redrawRound();
                 const now = performance.now();
                 applyState(FlipPairs.startGame(current, receivedAt - age), now);
                 buttons[0]?.focus({ preventScroll: true });
             }
-            catch {
-                roundStatus.textContent = "暂时无法开始竞速，请重试。";
+            catch (error) {
+                roundStatus.textContent = error instanceof LeaderboardError && error.status === 409
+                    ? error.message
+                    : "暂时无法开始竞速，请重试。";
             }
             finally {
                 starting = false;
