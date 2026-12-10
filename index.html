@@ -449,7 +449,7 @@ button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .leaderboard-list li[aria-current] { background: var(--leaf); }
 .leaderboard-list .leaderboard-name { overflow-wrap: anywhere; }
 :where(#stage[data-compact]) .board-header-tools { gap: 3px; }
-:where(#stage[data-compact]) #leaderboard-button { font-size: 11px; }
+:where(#stage[data-compact]) :is(#leaderboard-button, #online-solo-wins) { font-size: 11px; }
 
 @media (max-width: 980px) and (orientation: landscape) {
   .shell { width: calc(100% - 36px); }
@@ -619,6 +619,143 @@ html[data-game-fit], html[data-game-fit] body {
 :where(#stage[data-dense]) .matches-row { margin-top: 0; }
 :where(#stage[data-dense]) .best-icon { width: 18px; height: 18px; }
 
+.online-entry {
+  border-color: #c6d6a2;
+  background: var(--leaf);
+  color: var(--leaf-ink);
+}
+
+.online-lobby {
+  display: grid;
+  min-height: 0;
+  place-items: center;
+}
+.online-lobby-card {
+  width: min(430px, 100%);
+  padding: clamp(14px, 4vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 6px 22px #4f3a1d09;
+  text-align: center;
+}
+.online-lobby-card h1 { margin: 0; font-size: clamp(21px, 4vw, 36px); }
+.online-lobby-card p { margin: 10px 0 18px; color: var(--muted); line-height: 1.5; }
+.online-lobby-card button:disabled { opacity: .64; }
+.online-cover-content { padding: 6px; text-align: center; }
+.online-cover-content > strong { font-size: clamp(19px, 4vw, 33px); }
+.online-cover-content p {
+  margin: 6px 0 10px;
+  color: #594e63;
+  font-size: clamp(10px, 2vw, 15px);
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.online-clock {
+  font-size: clamp(26px, 4vw, 43px);
+  font-weight: 810;
+  line-height: .95;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.052em;
+}
+.online-tally, .online-energy {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.online-tally strong, .online-energy strong { color: var(--ink); }
+.online-attacks .time-track { margin-top: 5px; }
+#online-energy-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #819e59;
+  transition: width 160ms linear;
+}
+.online-attack-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.online-attack-actions button {
+  min-width: 0;
+  padding-inline: 3px;
+  border-color: #b9c88f;
+  background: #e4edcc;
+}
+.online-attack-actions button:disabled {
+  border-color: var(--line);
+  background: #f1eee8;
+  color: #746d77;
+}
+#online-opponent {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#online-board .card[data-bonus="true"] .card-face {
+  border-color: #b98954;
+  background: #fff2db;
+  color: #754916;
+}
+#online-board .card[data-bonus="true"][data-selected="true"] .card-face {
+  border-color: #6d4a96;
+  background: #f0e6fb;
+}
+#online-board .card[data-covered="true"] .card-face {
+  border-color: #8f819b;
+  background: repeating-linear-gradient(-42deg, #a291b2 0 4px, #ac9bbb 4px 7px);
+}
+#online-board .card[data-covered="true"][data-selected="true"] .card-face {
+  border-color: #41286b;
+  box-shadow: inset 0 0 0 2px #41286b;
+}
+#online-board .card[data-covered="true"] .card-face > * { visibility: hidden; }
+#online-board .card[data-locked="true"] .card-face { box-shadow: inset 0 0 0 1px #7d3f64; }
+#online-board .card[data-locked="true"]::before,
+#online-board .card[data-locked="true"]::after {
+  position: absolute;
+  right: 3px;
+  z-index: 1;
+  content: "";
+  pointer-events: none;
+}
+#online-board .card[data-locked="true"]::before {
+  top: 2px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #602746;
+  border-radius: 5px 5px 0 0;
+}
+#online-board .card[data-locked="true"]::after {
+  top: 7px;
+  width: 11px;
+  height: 7px;
+  border-radius: 2px;
+  background: #602746;
+  box-shadow: 0 0 0 1px #fffdf8;
+}
+
+:where(#stage[data-fit]) .online-clock { font-size: 26px; }
+:where(#stage[data-fit]) :is(.online-tally, .online-energy) { font-size: 11px; }
+:where(#stage[data-fit]) .online-attack-actions button { padding-inline: 2px; font-size: 11px; }
+:where(#stage[data-compact]) #online-shell[data-lobby] .topbar { grid-area: 1 / 1 / 2 / 3; }
+:where(#stage[data-compact]) .online-lobby { grid-area: 2 / 1 / 3 / 3; }
+:where(#stage[data-compact]) #online-shell:not([data-lobby]) .brand { visibility: hidden; }
+:where(#stage[data-compact]) #online-shell .topbar .icon-button { font-size: 10px; }
+:where(#stage[data-dense]) .online-tally { grid-column: 1 / -1; }
+:where(#stage[data-dense]) .online-cover-content .board-start-button {
+  min-width: 90px;
+  min-height: 29px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card-face, #time-fill { transition: none; }
   .card[data-state="matched"] { opacity: 0; animation: none; }
@@ -635,6 +772,7 @@ html[data-game-fit], html[data-game-fit] body {
           <span class="brand-text">连连看</span>
         </div>
         <div class="topbar-actions">
+          <button class="icon-button online-entry" id="online-button" type="button" aria-label="在线对战" hidden>在线</button>
           <button class="icon-button" id="rules-button" type="button"><span aria-hidden="true">?</span> 玩法</button>
         </div>
       </header>
@@ -647,6 +785,7 @@ html[data-game-fit], html[data-game-fit] body {
               <h1 id="level-title">初次连线</h1>
             </div>
             <div class="board-header-tools">
+              <button class="icon-button" id="online-solo-wins" type="button" hidden>胜利榜</button>
               <button class="icon-button" id="leaderboard-button" type="button" hidden>排行榜</button>
               <span class="board-size" id="board-size">4 × 4</span>
             </div>
@@ -687,6 +826,82 @@ html[data-game-fit], html[data-game-fit] body {
         </aside>
       </div>
     </main>
+
+    <main class="shell" id="online-shell" data-lobby hidden>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <span class="brand-text">在线对战</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="online-wins-button" type="button">胜利榜</button>
+          <button class="icon-button" id="online-exit" type="button">返回</button>
+        </div>
+      </header>
+      <section id="online-lobby" class="online-lobby" aria-labelledby="online-lobby-title">
+        <div class="online-lobby-card">
+          <h1 id="online-lobby-title" tabindex="-1">在线匹配</h1>
+          <p id="online-lobby-status" role="status"></p>
+          <button class="board-start-button" id="online-queue" type="button">开始匹配</button>
+        </div>
+      </section>
+      <div class="layout" id="online-match" hidden>
+        <section class="board-panel" aria-labelledby="online-title">
+          <header class="board-header">
+            <div>
+              <p class="board-kicker" id="online-opponent"></p>
+              <h1 id="online-title" tabindex="-1">双人对战</h1>
+            </div>
+            <span class="board-size">8 × 8</span>
+          </header>
+          <div class="board-frame" id="online-frame">
+            <div class="board" id="online-board" aria-label="对战棋盘" role="group" inert></div>
+            <canvas class="connection-path" id="online-connection" aria-hidden="true" hidden></canvas>
+            <div class="board-start" id="online-cover" hidden>
+              <div class="online-cover-content">
+                <strong id="online-cover-title"></strong>
+                <p id="online-cover-note"></p>
+                <button class="board-start-button" id="online-rematch" type="button" hidden>再匹配</button>
+              </div>
+            </div>
+          </div>
+          <footer class="board-footer">
+            <span class="board-hint" id="online-notice" role="status">连线最多拐两次</span>
+          </footer>
+        </section>
+        <aside class="sidebar" aria-label="对战进度和干扰">
+          <section class="game-status online-meter">
+            <p class="status-label" id="online-clock-label">剩余时间</p>
+            <div class="time-row"><strong class="online-clock" id="online-clock">04:00</strong></div>
+            <div class="online-tally">
+              <span>我方 <strong id="online-self-remaining">32</strong> 对</span>
+              <span>对方 <strong id="online-opponent-remaining">32</strong> 对</span>
+            </div>
+          </section>
+          <section class="level-panel online-attacks" aria-label="干扰">
+            <div class="online-energy">
+              <span>能量 <strong id="online-energy">0</strong>%</span>
+              <span id="online-combo"></span>
+            </div>
+            <div class="time-track" aria-hidden="true"><div id="online-energy-fill"></div></div>
+            <div class="online-attack-actions">
+              <button class="icon-button" data-attack="cover" type="button" disabled>遮挡</button>
+              <button class="icon-button" data-attack="add" type="button" disabled>加牌</button>
+              <button class="icon-button" data-attack="lock" type="button" disabled>锁牌</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <div class="modal" id="online-wins-modal" hidden>
+      <section class="modal-content" role="dialog" aria-modal="true" aria-labelledby="online-wins-title">
+        <button class="modal-close" id="online-wins-close" type="button" aria-label="关闭">×</button>
+        <h2 id="online-wins-title">对战胜利榜</h2>
+        <p class="leaderboard-own" id="online-wins-own" role="status"></p>
+        <ol class="leaderboard-list" id="online-wins-list" aria-label="对战胜场"></ol>
+      </section>
+    </div>
 
     <div class="modal" id="modal" hidden>
       <section class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-message">
@@ -1001,6 +1216,458 @@ var FlipPairs;
 })(FlipPairs || (FlipPairs = {}));
 var FlipPairs;
 (function (FlipPairs) {
+    const onlineSessionKey = "classic-link-pairs-online-open-v1";
+    const endReason = {
+        clear: "已有玩家清盘",
+        timeout: "时间到",
+        disconnect: "重连超时",
+        forfeit: "有玩家退出对战",
+        cancelled: "开局已取消",
+    };
+    function onlineElement(id) {
+        const element = document.getElementById(id);
+        if (!element)
+            throw new Error(`Missing online element: ${id}`);
+        return element;
+    }
+    function onlineTime(milliseconds) {
+        const seconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+        return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+    function tileCenter(tile, frame) {
+        let x = tile.offsetWidth / 2;
+        let y = tile.offsetHeight / 2;
+        for (let node = tile; node && node !== frame; node = node.offsetParent) {
+            x += node.offsetLeft;
+            y += node.offsetTop;
+        }
+        return { x, y };
+    }
+    function paintConnection(canvas, frame, tiles, columns, rows, path) {
+        canvas.hidden = !path?.length || !tiles.length;
+        if (!path?.length || !tiles.length)
+            return;
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (!width || !height)
+            return;
+        const scale = window.devicePixelRatio || 1;
+        const backingWidth = Math.round(width * scale);
+        const backingHeight = Math.round(height * scale);
+        if (canvas.width !== backingWidth)
+            canvas.width = backingWidth;
+        if (canvas.height !== backingHeight)
+            canvas.height = backingHeight;
+        const context = canvas.getContext("2d");
+        if (!context)
+            return;
+        context.setTransform(scale, 0, 0, scale, 0, 0);
+        context.clearRect(0, 0, width, height);
+        const firstTile = tiles[0];
+        const lastTile = tiles[tiles.length - 1];
+        const first = tileCenter(firstTile, frame);
+        const last = tileCenter(lastTile, frame);
+        const left = first.x - firstTile.offsetWidth / 2;
+        const top = first.y - firstTile.offsetHeight / 2;
+        const right = last.x + lastTile.offsetWidth / 2;
+        const bottom = last.y + lastTile.offsetHeight / 2;
+        const horizontalGutter = (space) => Math.min(space / 2, firstTile.offsetWidth / 2);
+        const verticalGutter = (space) => Math.min(space / 2, firstTile.offsetHeight / 2);
+        const xAt = (column) => column < 0 ? left - horizontalGutter(left)
+            : column >= columns ? right + horizontalGutter(width - right)
+                : tileCenter(tiles[column], frame).x;
+        const yAt = (row) => row < 0 ? top - verticalGutter(top)
+            : row >= rows ? bottom + verticalGutter(height - bottom)
+                : tileCenter(tiles[row * columns], frame).y;
+        context.beginPath();
+        path.forEach(({ row, column }, index) => {
+            const x = xAt(column);
+            const y = yAt(row);
+            if (index)
+                context.lineTo(x, y);
+            else
+                context.moveTo(x, y);
+        });
+        context.lineJoin = "round";
+        context.lineCap = "round";
+        context.lineWidth = 5;
+        context.strokeStyle = "#fffdf8";
+        context.stroke();
+        context.lineWidth = 2.8;
+        context.strokeStyle = "#6d3ea8";
+        context.stroke();
+    }
+    FlipPairs.paintConnection = paintConnection;
+    function mountOnline(config, request, addArt, confirmEntry) {
+        const solo = onlineElement("shell");
+        const shell = onlineElement("online-shell");
+        const entry = onlineElement("online-button");
+        const soloWins = onlineElement("online-solo-wins");
+        const exit = onlineElement("online-exit");
+        const lobby = onlineElement("online-lobby");
+        const lobbyStatus = onlineElement("online-lobby-status");
+        const queue = onlineElement("online-queue");
+        const layout = onlineElement("online-match");
+        const board = onlineElement("online-board");
+        const frame = onlineElement("online-frame");
+        const canvas = onlineElement("online-connection");
+        const cover = onlineElement("online-cover");
+        const coverTitle = onlineElement("online-cover-title");
+        const coverNote = onlineElement("online-cover-note");
+        const rematch = onlineElement("online-rematch");
+        const opponent = onlineElement("online-opponent");
+        const notice = onlineElement("online-notice");
+        const clock = onlineElement("online-clock");
+        const clockLabel = onlineElement("online-clock-label");
+        const selfRemaining = onlineElement("online-self-remaining");
+        const opponentRemaining = onlineElement("online-opponent-remaining");
+        const energy = onlineElement("online-energy");
+        const energyFill = onlineElement("online-energy-fill");
+        const combo = onlineElement("online-combo");
+        const winsButton = onlineElement("online-wins-button");
+        const winsModal = onlineElement("online-wins-modal");
+        const winsClose = onlineElement("online-wins-close");
+        const winsOwn = onlineElement("online-wins-own");
+        const winsList = onlineElement("online-wins-list");
+        const attacks = Array.from(shell.querySelectorAll("[data-attack]"));
+        const faces = new Map(config.cards.map((card) => [card.id, card]));
+        const tiles = [];
+        const tileLabels = [];
+        let snapshot = { status: "idle", nowMs: 0 };
+        let syncAt = 0;
+        let selected = null;
+        let reading = null;
+        let sending = false;
+        let reconnecting = false;
+        let message = "";
+        let messageUntil = 0;
+        let shownFlash = null;
+        let previousPhase = null;
+        let winsHost = null;
+        let winsInvoker = null;
+        board.style.setProperty("--rows", "8");
+        board.style.setProperty("--columns", "8");
+        function keepOnline(active) {
+            try {
+                if (active)
+                    sessionStorage.setItem(onlineSessionKey, "1");
+                else
+                    sessionStorage.removeItem(onlineSessionKey);
+            }
+            catch {
+            }
+        }
+        function now() {
+            return snapshot.nowMs + performance.now() - syncAt;
+        }
+        function showMessage(text) {
+            message = text;
+            messageUntil = performance.now() + 2600;
+        }
+        function changeText(element, text) {
+            if (element.textContent !== text)
+                element.textContent = text;
+        }
+        function updateArt(button, index, pairId) {
+            if (button.dataset.pair === pairId)
+                return;
+            button.dataset.pair = pairId;
+            const face = button.firstElementChild;
+            const symbol = document.createElement("span");
+            symbol.className = "card-symbol";
+            const art = faces.get(pairId);
+            const bonus = /^bonus-(\d+)$/.exec(pairId)?.[1];
+            const label = bonus ? `干扰牌 ${bonus}` : art?.label ?? "牌";
+            symbol.textContent = bonus ? `＋${bonus}` : label;
+            tileLabels[index] = label;
+            button.dataset.bonus = String(Boolean(bonus));
+            delete face.dataset.artLoaded;
+            face.replaceChildren(symbol);
+            if (!bonus)
+                addArt(face, art?.image ?? null, packagedArt[pairId]);
+        }
+        function drawFlash() {
+            paintConnection(canvas, frame, tiles, 8, 8, shownFlash?.path);
+        }
+        function render() {
+            if (shell.hidden)
+                return;
+            const phase = snapshot.status;
+            const match = snapshot.match;
+            const playing = phase === "playing";
+            const active = playing || phase === "countdown";
+            const current = now();
+            const noticeText = reconnecting ? "连接中断，正在重连…" : performance.now() < messageUntil ? message : "";
+            exit.textContent = phase === "queued" ? "取消匹配" : active ? "退出对战" : "返回";
+            exit.disabled = sending;
+            shell.toggleAttribute("data-lobby", !match);
+            lobby.hidden = Boolean(match);
+            layout.hidden = !match;
+            if (!match) {
+                queue.hidden = phase === "queued" || sending;
+                changeText(lobbyStatus, noticeText || (phase === "queued" || sending
+                    ? "正在等待另一位玩家…" : "和另一位玩家同时开始，先清盘获胜。"));
+                return;
+            }
+            const remainingTime = match.deadlineMs - current;
+            const elapsed = Math.max(0, Math.min(match.deadlineMs, match.finishedAtMs ?? current) - match.startedAtMs);
+            changeText(clock, onlineTime(phase === "countdown" ? match.deadlineMs - match.startedAtMs
+                : phase === "finished" ? elapsed : remainingTime));
+            changeText(clockLabel, phase === "finished" ? "本局用时" : "剩余时间");
+            changeText(opponent, `对手 · ${match.opponentName}`);
+            changeText(selfRemaining, String(match.selfRemaining));
+            changeText(opponentRemaining, String(match.opponentRemaining));
+            changeText(energy, String(match.energy));
+            energyFill.style.width = `${match.energy}%`;
+            const streak = match.combo >= 2 && phase === "playing";
+            changeText(combo, streak ? `${match.combo} 连击` : "");
+            const pending = match.pendingPairs ? `待入场 ${match.pendingPairs} 对` : "";
+            const status = active && !match.opponentOnline ? "对手暂时离线" : pending;
+            changeText(notice, noticeText || status || "连线最多拐两次");
+            cover.hidden = playing;
+            board.inert = !playing;
+            rematch.hidden = phase !== "finished";
+            rematch.disabled = sending;
+            if (phase === "countdown") {
+                changeText(coverTitle, `开局倒数 ${Math.max(1, Math.ceil((match.startedAtMs - current) / 1000))}`);
+                changeText(coverNote, "双方使用同一副棋盘");
+            }
+            if (phase === "finished") {
+                const result = { win: "获胜", loss: "落败", draw: "平局" }[match.result ?? "draw"];
+                changeText(coverTitle, result);
+                const summary = `用时 ${onlineTime(elapsed)} · 我方剩 ${match.selfRemaining} 对 · 对方剩 ${match.opponentRemaining} 对`;
+                const reason = match.reason ? endReason[match.reason] : "";
+                changeText(coverNote, reason ? `${reason}。\n${summary}` : summary);
+            }
+            for (const button of attacks)
+                button.disabled = !playing || sending || match.energy < 100;
+            if (selected !== null && (match.tiles[selected]?.state !== "up" || match.tiles[selected].lockUntil > current))
+                selected = null;
+            const flash = playing && match.flash && current - match.flash.atMs < config.connectionMs ? match.flash : null;
+            for (const [index, tile] of match.tiles.entries()) {
+                const button = tiles[index];
+                updateArt(button, index, tile.pairId);
+                const locked = tile.state === "up" && tile.lockUntil > current;
+                const covered = tile.state === "up" && tile.coverUntil > current;
+                const matched = tile.state === "matched";
+                button.dataset.state = tile.state;
+                button.dataset.selected = String(selected === index);
+                button.dataset.locked = String(locked);
+                button.dataset.covered = String(covered);
+                button.disabled = !playing || matched || locked;
+                button.setAttribute("aria-pressed", String(selected === index));
+                const label = `第 ${Math.floor(index / 8) + 1} 行第 ${index % 8 + 1} 列，${covered ? "已遮挡" : tileLabels[index]}${locked ? "，已锁定" : ""}`;
+                if (button.getAttribute("aria-label") !== label)
+                    button.setAttribute("aria-label", label);
+            }
+            if (shownFlash !== flash) {
+                shownFlash = flash;
+                drawFlash();
+            }
+            if (phase !== previousPhase) {
+                previousPhase = phase;
+                if (phase === "countdown" && !winsModal.hidden)
+                    closeWins();
+                if (phase === "finished" && winsModal.hidden)
+                    rematch.focus();
+            }
+        }
+        function applySnapshot(data) {
+            if (data.match?.id !== snapshot.match?.id)
+                selected = null;
+            snapshot = data;
+            syncAt = performance.now();
+            reconnecting = false;
+            if (data.notice)
+                showMessage(data.notice);
+            render();
+        }
+        function poll() {
+            if (shell.hidden || sending || reading || (!reconnecting && snapshot.status !== "queued"
+                && snapshot.status !== "countdown" && snapshot.status !== "playing"))
+                return;
+            reading = request("/api/online/state").then(applySnapshot).catch(() => {
+                reconnecting = true;
+                render();
+            }).finally(() => { reading = null; });
+        }
+        async function send(path, body) {
+            if (sending)
+                return false;
+            sending = true;
+            render();
+            try {
+                await reading;
+                const data = await request(path, "POST", body);
+                applySnapshot(data);
+                return true;
+            }
+            catch (error) {
+                reconnecting = true;
+                showMessage(error instanceof Error ? error.message : "网络连接失败");
+                return false;
+            }
+            finally {
+                sending = false;
+                render();
+            }
+        }
+        function selectTile(index) {
+            const match = snapshot.match;
+            if (snapshot.status !== "playing" || sending || !match || tiles[index].disabled)
+                return;
+            if (selected === null || selected === index) {
+                selected = selected === index ? null : index;
+                render();
+                return;
+            }
+            const first = selected;
+            selected = null;
+            void send("/api/online/action", { matchId: match.id, kind: "pair", first, second: index });
+        }
+        for (let index = 0; index < 64; index++) {
+            const button = document.createElement("button");
+            button.className = "card";
+            button.type = "button";
+            button.disabled = true;
+            button.dataset.index = String(index);
+            const face = document.createElement("span");
+            face.className = "card-face";
+            face.setAttribute("aria-hidden", "true");
+            button.append(face);
+            button.addEventListener("click", () => selectTile(index));
+            tiles.push(button);
+        }
+        board.append(...tiles);
+        board.addEventListener("keydown", (event) => {
+            if (!(event.target instanceof HTMLButtonElement))
+                return;
+            const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 };
+            const offset = offsets[event.key];
+            if (offset === undefined)
+                return;
+            event.preventDefault();
+            for (let index = Number(event.target.dataset.index) + offset; tiles[index]; index += offset) {
+                if (!tiles[index].disabled) {
+                    tiles[index].focus({ preventScroll: true });
+                    break;
+                }
+            }
+        });
+        function openOnline(restoring = false) {
+            shell.hidden = false;
+            solo.hidden = true;
+            keepOnline(true);
+            onlineElement("online-lobby-title").focus({ preventScroll: true });
+            if (restoring) {
+                reconnecting = true;
+                poll();
+            }
+            else {
+                void send("/api/online/queue", {});
+            }
+            render();
+        }
+        async function leave() {
+            const active = snapshot.status === "playing" || snapshot.status === "countdown";
+            if (active && !window.confirm("确定退出当前对局？主动退出将判负。"))
+                return;
+            const matchId = active ? snapshot.match?.id : undefined;
+            if ((active || snapshot.status === "queued" || reconnecting)
+                && !await send("/api/online/cancel", matchId ? { matchId } : {}))
+                return;
+            keepOnline(false);
+            shell.hidden = true;
+            solo.hidden = false;
+            snapshot = { status: "idle", nowMs: 0 };
+            previousPhase = null;
+            selected = null;
+            reconnecting = false;
+            messageUntil = 0;
+            entry.focus({ preventScroll: true });
+        }
+        async function openWins() {
+            winsHost = shell.hidden ? solo : shell;
+            winsInvoker = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            winsModal.hidden = false;
+            winsHost.inert = true;
+            winsClose.focus();
+            winsList.replaceChildren();
+            changeText(winsOwn, "正在查看胜场…");
+            try {
+                const { entries, self } = await request("/api/online/wins");
+                if (winsModal.hidden)
+                    return;
+                changeText(winsOwn, self ? `我的排名 第 ${self.rank} 名 · ${self.wins} 胜` : "赢得对战后上榜");
+                for (const record of entries) {
+                    const row = document.createElement("li");
+                    if (record.isSelf)
+                        row.setAttribute("aria-current", "true");
+                    const place = document.createElement("span");
+                    place.textContent = String(record.rank);
+                    const name = document.createElement("span");
+                    name.className = "leaderboard-name";
+                    name.textContent = record.nickname;
+                    const wins = document.createElement("strong");
+                    wins.textContent = `${record.wins} 胜`;
+                    row.append(place, name, wins);
+                    winsList.append(row);
+                }
+            }
+            catch {
+                if (!winsModal.hidden)
+                    changeText(winsOwn, "暂时无法加载胜利榜，请稍后再试。");
+            }
+        }
+        function closeWins() {
+            winsModal.hidden = true;
+            if (winsHost)
+                winsHost.inert = false;
+            winsInvoker?.focus();
+            winsHost = null;
+            winsInvoker = null;
+        }
+        entry.hidden = false;
+        soloWins.hidden = false;
+        entry.addEventListener("click", () => confirmEntry(() => openOnline()));
+        exit.addEventListener("click", () => { void leave(); });
+        for (const button of [queue, rematch])
+            button.addEventListener("click", () => { void send("/api/online/queue", {}); });
+        for (const button of attacks)
+            button.addEventListener("click", () => {
+                const matchId = snapshot.match?.id;
+                const attack = button.dataset.attack;
+                if (matchId && snapshot.status === "playing")
+                    void send("/api/online/action", { matchId, kind: "attack", attack });
+            });
+        winsButton.addEventListener("click", () => { void openWins(); });
+        soloWins.addEventListener("click", () => { void openWins(); });
+        winsClose.addEventListener("click", closeWins);
+        winsModal.addEventListener("keydown", (event) => {
+            if (event.key === "Escape")
+                closeWins();
+            if (event.key === "Tab")
+                event.preventDefault();
+        });
+        window.addEventListener("online", poll);
+        const observer = new ResizeObserver(drawFlash);
+        observer.observe(frame);
+        observer.observe(board);
+        window.setInterval(poll, 720);
+        window.setInterval(render, 100);
+        let restoring = false;
+        try {
+            restoring = sessionStorage.getItem(onlineSessionKey) === "1";
+        }
+        catch {
+        }
+        if (restoring)
+            openOnline(true);
+    }
+    FlipPairs.mountOnline = mountOnline;
+})(FlipPairs || (FlipPairs = {}));
+var FlipPairs;
+(function (FlipPairs) {
     const levelNames = ["初次连线", "小试身手", "目不暇接", "进阶挑战", "竞速终局"];
     const storageKey = "classic-link-pairs-progress-v1";
     const playerKey = "classic-link-pairs-player-v1";
@@ -1216,7 +1883,7 @@ var FlipPairs;
             if (body !== undefined)
                 headers["Content-Type"] = "application/json";
             const controller = new AbortController();
-            const timeout = window.setTimeout(() => controller.abort(), 12_000);
+            const timeout = window.setTimeout(() => controller.abort(), path.startsWith("/api/online/") ? 4500 : 12_000);
             try {
                 const response = await fetch(`${leaderboardApi}${path}`, {
                     method,
@@ -1283,69 +1950,8 @@ var FlipPairs;
             bestTime.textContent = formatTime(elapsed, true);
             return true;
         }
-        function tileCenter(tile) {
-            let x = tile.offsetWidth / 2;
-            let y = tile.offsetHeight / 2;
-            for (let node = tile; node && node !== frame; node = node.offsetParent) {
-                x += node.offsetLeft;
-                y += node.offsetTop;
-            }
-            return { x, y };
-        }
         function drawConnection() {
-            const connection = current.connection;
-            canvas.hidden = !connection;
-            if (!connection)
-                return;
-            const width = canvas.clientWidth;
-            const height = canvas.clientHeight;
-            if (!width || !height)
-                return;
-            const scale = window.devicePixelRatio || 1;
-            const backingWidth = Math.round(width * scale);
-            const backingHeight = Math.round(height * scale);
-            if (canvas.width !== backingWidth)
-                canvas.width = backingWidth;
-            if (canvas.height !== backingHeight)
-                canvas.height = backingHeight;
-            const context = canvas.getContext("2d");
-            if (!context)
-                return;
-            context.setTransform(scale, 0, 0, scale, 0, 0);
-            context.clearRect(0, 0, width, height);
-            const firstTile = buttons[0];
-            const lastTile = buttons[buttons.length - 1];
-            const first = tileCenter(firstTile);
-            const last = tileCenter(lastTile);
-            const left = first.x - firstTile.offsetWidth / 2;
-            const top = first.y - firstTile.offsetHeight / 2;
-            const right = last.x + lastTile.offsetWidth / 2;
-            const bottom = last.y + lastTile.offsetHeight / 2;
-            const horizontalGutter = (space) => Math.min(space / 2, firstTile.offsetWidth / 2);
-            const verticalGutter = (space) => Math.min(space / 2, firstTile.offsetHeight / 2);
-            const xAt = (column) => column < 0 ? left - horizontalGutter(left)
-                : column >= current.columns ? right + horizontalGutter(width - right)
-                    : tileCenter(buttons[column]).x;
-            const yAt = (row) => row < 0 ? top - verticalGutter(top)
-                : row >= current.rows ? bottom + verticalGutter(height - bottom)
-                    : tileCenter(buttons[row * current.columns]).y;
-            context.beginPath();
-            connection.path.forEach(({ row, column }, index) => {
-                const x = xAt(column);
-                const y = yAt(row);
-                if (index)
-                    context.lineTo(x, y);
-                else
-                    context.moveTo(x, y);
-            });
-            context.lineJoin = "round";
-            context.lineCap = "round";
-            context.lineWidth = 5;
-            context.strokeStyle = "#fffdf8";
-            context.stroke();
-            context.lineWidth = 2.8;
-            context.strokeStyle = "#6d3ea8";
-            context.stroke();
+            FlipPairs.paintConnection(canvas, frame, buttons, current.columns, current.rows, current.connection?.path);
         }
         function closeDialog(restoreFocus = true) {
             if (modal.hidden)
@@ -1775,6 +2381,23 @@ var FlipPairs;
         if (leaderboardApi) {
             retryPendingScores();
             window.addEventListener("online", retryPendingScores);
+            FlipPairs.mountOnline(config, leaderboardRequest, addOptionalImage, (enter) => {
+                if (current.status !== "playing") {
+                    enter();
+                }
+                else {
+                    openDialog("在线对战", "结束单人对局？", "进入匹配会结束当前的单人对局。", {
+                        label: "进入匹配",
+                        run: () => {
+                            startRound(current.level);
+                            enter();
+                        },
+                    }, {
+                        label: "继续单人",
+                        run: () => closeDialog(),
+                    });
+                }
+            });
         }
         const viewportObserver = new ResizeObserver(drawConnection);
         viewportObserver.observe(frame);
