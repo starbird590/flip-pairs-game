@@ -1335,6 +1335,10 @@ var FlipPairs;
 (function (FlipPairs) {
     const onlineSessionKey = "classic-link-pairs-online-open-v1";
     const opponentPreviewKey = "classic-link-pairs-opponent-preview";
+    const onlinePollMs = 720;
+    const onlinePingMs = 2_000;
+    const onlineSilentMs = 5_000;
+    const onlineConnectMs = 4_000;
     const endReason = {
         clear: "已有玩家清盘",
         timeout: "时间到",
@@ -1416,7 +1420,7 @@ var FlipPairs;
         context.stroke();
     }
     FlipPairs.paintConnection = paintConnection;
-    function mountOnline(config, request, addArt, confirmEntry) {
+    function mountOnline(config, request, addArt, confirmEntry, endpoint, readToken) {
         const stage = onlineElement("stage");
         const solo = onlineElement("shell");
         const shell = onlineElement("online-shell");
@@ -1464,7 +1468,16 @@ var FlipPairs;
         let syncAt = 0;
         let selected = null;
         let reading = null;
+        let actionEpoch = 0;
         let sending = false;
+        let pendingPair = null;
+        let socket = null;
+        let socketStartedAt = 0;
+        let lastSocketMessageAt = 0;
+        let lastPingAt = 0;
+        let lastTimedPingFor = 0;
+        let retrySocketAt = 0;
+        let socketBackoff = 750;
         let reconnecting = false;
         let message = "";
         let messageUntil = 0;
@@ -1495,6 +1508,113 @@ var FlipPairs;
         }
         function now() {
             return snapshot.nowMs + performance.now() - syncAt;
+        }
+        function followingMatch() {
+            return snapshot.status === "queued" || snapshot.status === "countdown" || snapshot.status === "playing";
+        }
+        function socketReady() {
+            return socket !== null && socket.readyState === WebSocket.OPEN;
+        }
+        function stopSocket() {
+            const connection = socket;
+            socket = null;
+            if (connection)
+                connection.close();
+        }
+        function deferSocketRetry() {
+            retrySocketAt = performance.now() + socketBackoff;
+            socketBackoff = Math.min(socketBackoff * 2, 8000);
+        }
+        function pingSocket() {
+            if (socket?.readyState !== WebSocket.OPEN)
+                return;
+            try {
+                socket.send("ping");
+                lastPingAt = performance.now();
+            }
+            catch {
+                stopSocket();
+                deferSocketRetry();
+                poll();
+            }
+        }
+        function ensureSocket() {
+            if (typeof WebSocket === "undefined" || shell.hidden || !followingMatch()
+                || socket || performance.now() < retrySocketAt)
+                return;
+            try {
+                const url = new URL("/api/online/socket", endpoint);
+                url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+                const connection = new WebSocket(url, ["flip-pairs.v1", `bearer.${readToken()}`]);
+                socket = connection;
+                socketStartedAt = performance.now();
+                connection.addEventListener("open", () => {
+                    if (socket !== connection)
+                        return;
+                    lastSocketMessageAt = performance.now();
+                    pingSocket();
+                });
+                connection.addEventListener("message", (event) => {
+                    if (socket !== connection || typeof event.data !== "string" || shell.hidden)
+                        return;
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (typeof data?.status !== "string" || !Number.isFinite(data.nowMs))
+                            return;
+                        lastSocketMessageAt = performance.now();
+                        socketBackoff = 750;
+                        applySnapshot(data);
+                    }
+                    catch {
+                    }
+                });
+                connection.addEventListener("close", () => {
+                    if (socket !== connection)
+                        return;
+                    socket = null;
+                    deferSocketRetry();
+                    poll();
+                });
+            }
+            catch {
+                deferSocketRetry();
+            }
+        }
+        function maintainConnection() {
+            if (shell.hidden)
+                return;
+            const time = performance.now();
+            if (socket && (socketReady() ? time - lastSocketMessageAt > onlineSilentMs : time - socketStartedAt > onlineConnectMs)) {
+                stopSocket();
+                deferSocketRetry();
+            }
+            ensureSocket();
+            if (socketReady() && time - lastPingAt >= onlinePingMs)
+                pingSocket();
+            poll();
+        }
+        function refreshDueState(match, phase, current) {
+            if (!socketReady())
+                return;
+            const coverExpiry = previewOpen() ? match.opponentTiles?.find((tile) => tile.state === "up" && tile.pairId === null && tile.coverUntil > lastTimedPingFor && tile.coverUntil <= current)?.coverUntil ?? 0 : 0;
+            const due = phase === "countdown" && match.startedAtMs <= current ? match.startedAtMs
+                : phase === "playing" && match.deadlineMs <= current ? match.deadlineMs : coverExpiry;
+            if (due > lastTimedPingFor) {
+                lastTimedPingFor = due;
+                pingSocket();
+            }
+        }
+        function predictPair(match, first, second) {
+            const firstTile = match.tiles[first];
+            const secondTile = match.tiles[second];
+            const current = now();
+            const eligible = firstTile.state === "up" && secondTile.state === "up"
+                && firstTile.pairId === secondTile.pairId && firstTile.lockUntil <= current && secondTile.lockUntil <= current;
+            const path = eligible ? FlipPairs.findPath({
+                level: 4, columns: 8, rows: 8, cards: match.tiles, status: "playing",
+                startedAt: match.startedAtMs, finishedAt: null, selected: null, connection: null, matchedPairs: 0,
+            }, firstTile.id, secondTile.id) : null;
+            return { matchId: match.id, first, second, flash: path ? { path, atMs: current } : null };
         }
         function showMessage(text) {
             message = text;
@@ -1641,15 +1761,18 @@ var FlipPairs;
                 button.disabled = !playing || sending || match.energy < 100;
             if (selected !== null && (match.tiles[selected]?.state !== "up" || match.tiles[selected].lockUntil > current))
                 selected = null;
-            const flash = playing && match.flash && current - match.flash.atMs < config.connectionMs ? match.flash : null;
+            const pendingMove = playing && pendingPair?.matchId === match.id && [pendingPair.first, pendingPair.second].every((index) => match.tiles[index]?.state === "up" && match.tiles[index].lockUntil <= current) ? pendingPair : null;
+            const flash = pendingMove?.flash ?? (playing && match.flash && current - match.flash.atMs < config.connectionMs ? match.flash : null);
             for (const [index, tile] of match.tiles.entries()) {
                 const button = tiles[index];
                 const tileLabel = updateArt(button, tile.pairId);
                 const locked = tile.state === "up" && tile.lockUntil > current;
                 const covered = tile.state === "up" && tile.coverUntil > current;
                 const matched = tile.state === "matched";
+                const pendingTile = pendingMove !== null && (pendingMove.first === index || pendingMove.second === index);
                 button.dataset.state = tile.state;
-                button.dataset.selected = String(selected === index);
+                button.dataset.selected = String(selected === index || (pendingTile && !pendingMove?.flash));
+                button.dataset.linking = String(pendingTile && !!pendingMove?.flash);
                 button.dataset.locked = String(locked);
                 button.dataset.covered = String(covered);
                 button.disabled = !playing || matched || locked;
@@ -1669,34 +1792,55 @@ var FlipPairs;
                 if (phase === "finished" && winsModal.hidden)
                     rematch.focus();
             }
+            if (phase === "countdown" || playing)
+                refreshDueState(match, phase, current);
         }
         function applySnapshot(data) {
-            if (data.match?.id !== snapshot.match?.id)
-                selected = null;
-            snapshot = data;
-            syncAt = performance.now();
-            reconnecting = false;
             if (data.notice)
                 showMessage(data.notice);
+            if (data.nowMs < snapshot.nowMs)
+                return;
+            if (data.match?.id !== snapshot.match?.id) {
+                selected = null;
+                pendingPair = null;
+                lastTimedPingFor = 0;
+            }
+            if (data.nowMs !== snapshot.nowMs)
+                syncAt = performance.now();
+            snapshot = data;
+            reconnecting = false;
+            if (followingMatch())
+                ensureSocket();
+            else
+                stopSocket();
             render();
         }
         function poll() {
-            if (shell.hidden || sending || reading || (!reconnecting && snapshot.status !== "queued"
-                && snapshot.status !== "countdown" && snapshot.status !== "playing"))
+            if (shell.hidden || sending || reading || socketReady() || (!reconnecting && !followingMatch()))
                 return;
-            reading = request("/api/online/state").then(applySnapshot).catch(() => {
-                reconnecting = true;
-                render();
-            }).finally(() => { reading = null; });
+            const epoch = actionEpoch;
+            const active = request("/api/online/state").then((data) => {
+                if (epoch === actionEpoch && !shell.hidden)
+                    applySnapshot(data);
+            }).catch(() => {
+                if (epoch === actionEpoch && !socketReady()) {
+                    reconnecting = true;
+                    render();
+                }
+            }).finally(() => { if (reading === active)
+                reading = null; });
+            reading = active;
         }
         async function send(path, body) {
             if (sending)
                 return false;
             sending = true;
-            render();
+            actionEpoch++;
+            reading = null;
             try {
-                await reading;
-                const data = await request(path, "POST", body);
+                const result = request(path, "POST", body);
+                render();
+                const data = await result;
                 applySnapshot(data);
                 return true;
             }
@@ -1707,20 +1851,25 @@ var FlipPairs;
             }
             finally {
                 sending = false;
+                pendingPair = null;
                 render();
             }
         }
         function selectTile(index) {
             const match = snapshot.match;
-            if (snapshot.status !== "playing" || sending || !match || tiles[index].disabled)
+            if (snapshot.status !== "playing" || !match || tiles[index].disabled
+                || pendingPair?.first === index || pendingPair?.second === index)
                 return;
             if (selected === null || selected === index) {
                 selected = selected === index ? null : index;
                 render();
                 return;
             }
+            if (sending)
+                return;
             const first = selected;
             selected = null;
+            pendingPair = predictPair(match, first, index);
             void send("/api/online/action", { matchId: match.id, kind: "pair", first, second: index });
         }
         for (let index = 0; index < 64; index++) {
@@ -1783,6 +1932,9 @@ var FlipPairs;
                 && !await send("/api/online/cancel", matchId ? { matchId } : {}))
                 return;
             keepOnline(false);
+            actionEpoch++;
+            reading = null;
+            stopSocket();
             shell.hidden = true;
             solo.hidden = false;
             snapshot = { status: "idle", nowMs: 0 };
@@ -1855,7 +2007,11 @@ var FlipPairs;
             if (event.key === "Tab")
                 event.preventDefault();
         });
-        window.addEventListener("online", poll);
+        window.addEventListener("online", maintainConnection);
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden)
+                maintainConnection();
+        });
         const observer = new ResizeObserver(drawFlash);
         observer.observe(frame);
         observer.observe(board);
@@ -1873,7 +2029,7 @@ var FlipPairs;
             }
             render();
         });
-        window.setInterval(poll, 720);
+        window.setInterval(maintainConnection, onlinePollMs);
         window.setInterval(render, 100);
         let restoring = false;
         try {
@@ -2617,7 +2773,7 @@ var FlipPairs;
                         run: () => closeDialog(),
                     });
                 }
-            });
+            }, leaderboardApi, () => token ||= playerToken());
         }
         const viewportObserver = new ResizeObserver(drawConnection);
         viewportObserver.observe(frame);
