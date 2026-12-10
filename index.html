@@ -840,6 +840,10 @@ html[data-game-fit], html[data-game-fit] body {
 }
 :where(#stage[data-fit]) #opponent-preview-toggle { pointer-events: auto; }
 :where(#stage[data-fit]) .online-opponent-panel {
+  width: min(100%, 184px, calc(var(--stage-height) - 48px), var(--opponent-preview-fit-width, 184px));
+  pointer-events: auto;
+}
+:where(#stage[data-dense]) .online-opponent-panel {
   width: min(100%, 184px, calc(var(--stage-height) - 48px));
 }
 
@@ -971,7 +975,7 @@ html[data-game-fit], html[data-game-fit] body {
             <span class="board-hint" id="online-notice" role="status">连线最多拐两次</span>
           </footer>
         </section>
-        <aside class="sidebar" aria-label="对战进度和干扰">
+        <aside class="sidebar" id="online-side" aria-label="对战进度和干扰">
           <section class="game-status online-meter">
             <p class="status-label" id="online-clock-label">剩余时间</p>
             <div class="time-row"><strong class="online-clock" id="online-clock">04:00</strong></div>
@@ -980,7 +984,7 @@ html[data-game-fit], html[data-game-fit] body {
               <span>对方 <strong id="online-opponent-remaining">32</strong> 对</span>
             </div>
           </section>
-          <section class="level-panel online-attacks" aria-label="干扰">
+          <section class="level-panel online-attacks" id="online-attack-panel" aria-label="干扰">
             <div class="online-energy">
               <span>能量 <strong id="online-energy">0</strong>%</span>
               <span id="online-combo"></span>
@@ -1445,6 +1449,8 @@ var FlipPairs;
         const previewFrame = onlineElement("opponent-preview-frame");
         const previewBoard = onlineElement("opponent-preview-board");
         const previewCanvas = onlineElement("opponent-preview-canvas");
+        const previewSidebar = onlineElement("online-side");
+        const attackPanel = onlineElement("online-attack-panel");
         const winsButton = onlineElement("online-wins-button");
         const winsModal = onlineElement("online-wins-modal");
         const winsClose = onlineElement("online-wins-close");
@@ -1529,6 +1535,14 @@ var FlipPairs;
         }
         function drawOpponentFlash() {
             paintConnection(previewCanvas, previewFrame, previewTiles, 8, 8, shownOpponentFlash?.path, 0.55);
+        }
+        function fitOpponentPreview() {
+            if (!previewSidebar.clientHeight)
+                return;
+            const attackBottom = attackPanel.offsetTop + attackPanel.offsetHeight;
+            const available = previewSidebar.clientHeight - attackBottom - previewToggle.offsetHeight - 12;
+            const width = Math.max(62, Math.floor((available - 5) * 1.25));
+            previewPanel.style.setProperty("--opponent-preview-fit-width", `${width}px`);
         }
         function previewOpen() {
             return previewPreference ?? !stage.hasAttribute("data-compact");
@@ -1846,6 +1860,10 @@ var FlipPairs;
         observer.observe(frame);
         observer.observe(board);
         new ResizeObserver(drawOpponentFlash).observe(previewFrame);
+        const previewObserver = new ResizeObserver(fitOpponentPreview);
+        previewObserver.observe(previewSidebar);
+        previewObserver.observe(attackPanel);
+        previewObserver.observe(previewToggle);
         previewToggle.addEventListener("click", () => {
             previewPreference = !previewOpen();
             try {
