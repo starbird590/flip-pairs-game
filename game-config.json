@@ -26,194 +26,194 @@
   "cards": [
     {
       "id": "apple",
-      "label": "苹果",
-      "symbol": "🍎",
+      "label": "粉发眼镜",
+      "symbol": "粉镜",
       "image": null
     },
     {
       "id": "banana",
-      "label": "香蕉",
-      "symbol": "🍌",
+      "label": "白发红眼",
+      "symbol": "白红",
       "image": null
     },
     {
       "id": "kiwi",
-      "label": "猕猴桃",
-      "symbol": "🥝",
+      "label": "紫发头像",
+      "symbol": "紫发",
       "image": null
     },
     {
       "id": "pear",
-      "label": "梨",
-      "symbol": "🍐",
+      "label": "青蓝汽水",
+      "symbol": "青饮",
       "image": null
     },
     {
       "id": "lemon",
-      "label": "柠檬",
-      "symbol": "🍋",
+      "label": "浅蓝玻璃瓶",
+      "symbol": "蓝瓶",
       "image": null
     },
     {
       "id": "grapes",
-      "label": "葡萄",
-      "symbol": "🍇",
+      "label": "橙色汽水",
+      "symbol": "橙饮",
       "image": null
     },
     {
       "id": "strawberry",
-      "label": "草莓",
-      "symbol": "🍓",
+      "label": "白瓷瓶与杯",
+      "symbol": "瓷瓶",
       "image": null
     },
     {
       "id": "pineapple",
-      "label": "菠萝",
-      "symbol": "🍍",
+      "label": "绿色长衫",
+      "symbol": "绿衫",
       "image": null
     },
     {
       "id": "cherries",
-      "label": "樱桃",
-      "symbol": "🍒",
+      "label": "红发持杖",
+      "symbol": "红杖",
       "image": null
     },
     {
       "id": "peach",
-      "label": "桃子",
-      "symbol": "🍑",
+      "label": "蓝发笑脸",
+      "symbol": "蓝笑",
       "image": null
     },
     {
       "id": "watermelon",
-      "label": "西瓜",
-      "symbol": "🍉",
+      "label": "青柠饮料",
+      "symbol": "青柠",
       "image": null
     },
     {
       "id": "coconut",
-      "label": "椰子",
-      "symbol": "🥥",
+      "label": "青瓷小壶",
+      "symbol": "瓷壶",
       "image": null
     },
     {
       "id": "mango",
-      "label": "芒果",
-      "symbol": "🥭",
+      "label": "叠书",
+      "symbol": "叠书",
       "image": null
     },
     {
       "id": "blueberries",
-      "label": "蓝莓",
-      "symbol": "🫐",
+      "label": "蓝色绣球",
+      "symbol": "绣球",
       "image": null
     },
     {
       "id": "broccoli",
-      "label": "西兰花",
-      "symbol": "🥦",
+      "label": "棕色外套",
+      "symbol": "棕衣",
       "image": null
     },
     {
       "id": "carrot",
-      "label": "胡萝卜",
-      "symbol": "🥕",
+      "label": "蓝发侧脸",
+      "symbol": "蓝侧",
       "image": null
     },
     {
       "id": "corn",
-      "label": "玉米",
-      "symbol": "🌽",
+      "label": "红发鬼脸",
+      "symbol": "红脸",
       "image": null
     },
     {
       "id": "tomato",
-      "label": "番茄",
-      "symbol": "🍅",
+      "label": "紫黄花束",
+      "symbol": "紫花",
       "image": null
     },
     {
       "id": "eggplant",
-      "label": "茄子",
-      "symbol": "🍆",
+      "label": "向日葵花束",
+      "symbol": "向日葵",
       "image": null
     },
     {
       "id": "cucumber",
-      "label": "黄瓜",
-      "symbol": "🥒",
+      "label": "粉色花枝",
+      "symbol": "粉枝",
       "image": null
     },
     {
       "id": "mushroom",
-      "label": "蘑菇",
-      "symbol": "🍄",
+      "label": "巧克力盘",
+      "symbol": "巧克力",
       "image": null
     },
     {
       "id": "chili",
-      "label": "辣椒",
-      "symbol": "🌶️",
+      "label": "粉色和服",
+      "symbol": "和服",
       "image": null
     },
     {
       "id": "bell-pepper",
-      "label": "甜椒",
-      "symbol": "🫑",
+      "label": "白帽表情",
+      "symbol": "白帽",
       "image": null
     },
     {
       "id": "leafy-greens",
-      "label": "青菜",
-      "symbol": "🥬",
+      "label": "红发侧脸",
+      "symbol": "红侧",
       "image": null
     },
     {
       "id": "doughnut",
-      "label": "甜甜圈",
-      "symbol": "🍩",
+      "label": "黑咖啡",
+      "symbol": "黑咖",
       "image": null
     },
     {
       "id": "cookie",
-      "label": "曲奇",
-      "symbol": "🍪",
+      "label": "香橙茶",
+      "symbol": "橙茶",
       "image": null
     },
     {
       "id": "cake",
-      "label": "蛋糕",
-      "symbol": "🍰",
+      "label": "拉花咖啡",
+      "symbol": "拉花",
       "image": null
     },
     {
       "id": "ice-cream",
-      "label": "冰淇淋",
-      "symbol": "🍦",
+      "label": "蜂蜜松饼",
+      "symbol": "松饼",
       "image": null
     },
     {
       "id": "chocolate",
-      "label": "巧克力",
-      "symbol": "🍫",
+      "label": "爆米花",
+      "symbol": "爆米花",
       "image": null
     },
     {
       "id": "pie",
-      "label": "馅饼",
-      "symbol": "🥧",
+      "label": "薄荷色折扇",
+      "symbol": "折扇",
       "image": null
     },
     {
       "id": "cupcake",
-      "label": "纸杯蛋糕",
-      "symbol": "🧁",
+      "label": "丝带礼盒",
+      "symbol": "礼盒",
       "image": null
     },
     {
       "id": "lollipop",
-      "label": "棒棒糖",
-      "symbol": "🍭",
+      "label": "黄色雨伞",
+      "symbol": "雨伞",
       "image": null
     }
   ],
