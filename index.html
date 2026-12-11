@@ -1339,6 +1339,7 @@ var FlipPairs;
     const onlinePingMs = 2_000;
     const onlineSilentMs = 5_000;
     const onlineConnectMs = 4_000;
+    const onlineActionMs = 3_500;
     const endReason = {
         clear: "已有玩家清盘",
         timeout: "时间到",
@@ -1471,7 +1472,12 @@ var FlipPairs;
         let actionEpoch = 0;
         let sending = false;
         let pendingPair = null;
+        let queuedPair = null;
+        let queuedPairTimer = 0;
         let socket = null;
+        let socketActions = false;
+        let nextActionId = 0;
+        let socketAction = null;
         let socketStartedAt = 0;
         let lastSocketMessageAt = 0;
         let lastPingAt = 0;
@@ -1515,11 +1521,45 @@ var FlipPairs;
         function socketReady() {
             return socket !== null && socket.readyState === WebSocket.OPEN;
         }
+        function takeSocketAction() {
+            const action = socketAction;
+            socketAction = null;
+            if (action)
+                window.clearTimeout(action.timer);
+            return action;
+        }
         function stopSocket() {
             const connection = socket;
             socket = null;
+            socketActions = false;
+            takeSocketAction()?.reject(new Error("连接中断，正在同步棋盘。"));
             if (connection)
                 connection.close();
+        }
+        function requestSocketAction(body) {
+            const connection = socket;
+            if (!connection || !socketReady() || !socketActions)
+                return null;
+            const requestId = String(++nextActionId);
+            const reply = new Promise((resolve, reject) => {
+                const timer = window.setTimeout(() => {
+                    if (socketAction?.requestId !== requestId)
+                        return;
+                    stopSocket();
+                    deferSocketRetry();
+                }, onlineActionMs);
+                socketAction = { requestId, timer, resolve, reject };
+            });
+            try {
+                connection.send(JSON.stringify({ type: "action", requestId, action: body }));
+                return reply;
+            }
+            catch {
+                takeSocketAction();
+                stopSocket();
+                deferSocketRetry();
+                return null;
+            }
         }
         function deferSocketRetry() {
             retrySocketAt = performance.now() + socketBackoff;
@@ -1558,12 +1598,21 @@ var FlipPairs;
                     if (socket !== connection || typeof event.data !== "string" || shell.hidden)
                         return;
                     try {
-                        const data = JSON.parse(event.data);
+                        const frame = JSON.parse(event.data);
+                        const result = "type" in frame && frame.type === "action-result" ? frame : null;
+                        const data = result ? result.snapshot : frame;
                         if (typeof data?.status !== "string" || !Number.isFinite(data.nowMs))
                             return;
                         lastSocketMessageAt = performance.now();
                         socketBackoff = 750;
-                        applySnapshot(data);
+                        if (result) {
+                            if (socketAction?.requestId === result.requestId)
+                                takeSocketAction()?.resolve(data);
+                        }
+                        else {
+                            socketActions ||= data.socketActions === true;
+                            applySnapshot(data);
+                        }
                     }
                     catch {
                     }
@@ -1571,7 +1620,7 @@ var FlipPairs;
                 connection.addEventListener("close", () => {
                     if (socket !== connection)
                         return;
-                    socket = null;
+                    stopSocket();
                     deferSocketRetry();
                     poll();
                 });
@@ -1604,17 +1653,25 @@ var FlipPairs;
                 pingSocket();
             }
         }
-        function predictPair(match, first, second) {
-            const firstTile = match.tiles[first];
-            const secondTile = match.tiles[second];
+        function selectable(match, choice, current) {
+            const tile = match.tiles[choice.index];
+            return tile?.state === "up" && tile.pairId === choice.pairId && tile.lockUntil <= current;
+        }
+        function predictPair(match, pair) {
+            const firstTile = match.tiles[pair.first.index];
+            const secondTile = match.tiles[pair.second.index];
             const current = now();
-            const eligible = firstTile.state === "up" && secondTile.state === "up"
-                && firstTile.pairId === secondTile.pairId && firstTile.lockUntil <= current && secondTile.lockUntil <= current;
+            const eligible = selectable(match, pair.first, current) && selectable(match, pair.second, current)
+                && firstTile.pairId === secondTile.pairId;
             const path = eligible ? FlipPairs.findPath({
                 level: 4, columns: 8, rows: 8, cards: match.tiles, status: "playing",
                 startedAt: match.startedAtMs, finishedAt: null, selected: null, connection: null, matchedPairs: 0,
             }, firstTile.id, secondTile.id) : null;
-            return { matchId: match.id, first, second, flash: path ? { path, atMs: current } : null };
+            return {
+                ...pair,
+                flash: path ? { path, atMs: current } : null,
+                clearsAt: performance.now() + config.connectionMs,
+            };
         }
         function showMessage(text) {
             message = text;
@@ -1759,24 +1816,32 @@ var FlipPairs;
             }
             for (const button of attacks)
                 button.disabled = !playing || sending || match.energy < 100;
-            if (selected !== null && (match.tiles[selected]?.state !== "up" || match.tiles[selected].lockUntil > current))
+            if (selected && !selectable(match, selected, current))
                 selected = null;
-            const pendingMove = playing && pendingPair?.matchId === match.id && [pendingPair.first, pendingPair.second].every((index) => match.tiles[index]?.state === "up" && match.tiles[index].lockUntil <= current) ? pendingPair : null;
-            const flash = pendingMove?.flash ?? (playing && match.flash && current - match.flash.atMs < config.connectionMs ? match.flash : null);
+            const pendingMove = playing && pendingPair?.matchId === match.id && [pendingPair.first, pendingPair.second].every((choice) => selectable(match, choice, current)) ? pendingPair : null;
+            const predictedClear = Boolean(pendingMove?.flash && performance.now() >= pendingMove.clearsAt);
+            const flash = pendingMove?.flash && !predictedClear ? pendingMove.flash
+                : playing && match.flash && current - match.flash.atMs < config.connectionMs ? match.flash : null;
             for (const [index, tile] of match.tiles.entries()) {
                 const button = tiles[index];
                 const tileLabel = updateArt(button, tile.pairId);
                 const locked = tile.state === "up" && tile.lockUntil > current;
                 const covered = tile.state === "up" && tile.coverUntil > current;
                 const matched = tile.state === "matched";
-                const pendingTile = pendingMove !== null && (pendingMove.first === index || pendingMove.second === index);
+                const pendingTile = pendingMove !== null && (pendingMove.first.index === index || pendingMove.second.index === index);
+                const queuedTile = queuedPair?.matchId === match.id
+                    && [queuedPair.first, queuedPair.second].some((choice) => choice.index === index && selectable(match, choice, current));
+                if (pendingTile && predictedClear)
+                    button.style.visibility = "hidden";
+                else if (!matched)
+                    button.style.visibility = "";
                 button.dataset.state = tile.state;
-                button.dataset.selected = String(selected === index || (pendingTile && !pendingMove?.flash));
-                button.dataset.linking = String(pendingTile && !!pendingMove?.flash);
+                button.dataset.selected = String(selected?.index === index || queuedTile || (pendingTile && !pendingMove?.flash));
+                button.dataset.linking = String(pendingTile && !!pendingMove?.flash && !predictedClear);
                 button.dataset.locked = String(locked);
                 button.dataset.covered = String(covered);
-                button.disabled = !playing || matched || locked;
-                button.setAttribute("aria-pressed", String(selected === index));
+                button.disabled = !playing || matched || locked || (pendingTile && predictedClear);
+                button.setAttribute("aria-pressed", String(selected?.index === index));
                 const label = `第 ${Math.floor(index / 8) + 1} 行第 ${index % 8 + 1} 列，${covered ? "已遮挡" : tileLabel}${locked ? "，已锁定" : ""}`;
                 if (button.getAttribute("aria-label") !== label)
                     button.setAttribute("aria-label", label);
@@ -1803,6 +1868,7 @@ var FlipPairs;
             if (data.match?.id !== snapshot.match?.id) {
                 selected = null;
                 pendingPair = null;
+                clearQueuedPair();
                 lastTimedPingFor = 0;
             }
             if (data.nowMs !== snapshot.nowMs)
@@ -1811,7 +1877,7 @@ var FlipPairs;
             reconnecting = false;
             if (followingMatch())
                 ensureSocket();
-            else
+            else if (!socketAction)
                 stopSocket();
             render();
         }
@@ -1838,13 +1904,17 @@ var FlipPairs;
             actionEpoch++;
             reading = null;
             try {
-                const result = request(path, "POST", body);
+                const action = path === "/api/online/action";
+                const result = (action ? requestSocketAction(body) : null) ?? request(path, "POST", body);
                 render();
                 const data = await result;
+                if (action && data.actionAccepted === false)
+                    pendingPair = null;
                 applySnapshot(data);
                 return true;
             }
             catch (error) {
+                clearQueuedPair();
                 reconnecting = true;
                 showMessage(error instanceof Error ? error.message : "网络连接失败");
                 return false;
@@ -1852,25 +1922,59 @@ var FlipPairs;
             finally {
                 sending = false;
                 pendingPair = null;
+                if (reconnecting)
+                    poll();
+                flushQueuedPair();
                 render();
             }
         }
-        function selectTile(index) {
-            const match = snapshot.match;
-            if (snapshot.status !== "playing" || !match || tiles[index].disabled
-                || pendingPair?.first === index || pendingPair?.second === index)
+        function clearQueuedPair() {
+            queuedPair = null;
+            if (queuedPairTimer)
+                window.clearTimeout(queuedPairTimer);
+            queuedPairTimer = 0;
+        }
+        function flushQueuedPair() {
+            if (queuedPairTimer)
+                window.clearTimeout(queuedPairTimer);
+            queuedPairTimer = 0;
+            if (!queuedPair || sending)
                 return;
-            if (selected === null || selected === index) {
-                selected = selected === index ? null : index;
+            const match = snapshot.match;
+            const current = now();
+            const pair = queuedPair;
+            if (snapshot.status !== "playing" || !match || match.id !== pair.matchId
+                || !selectable(match, pair.first, current) || !selectable(match, pair.second, current)) {
+                clearQueuedPair();
                 render();
                 return;
             }
-            if (sending)
+            const persistedCooldown = match.nextMoveAtMs ?? (match.flash ? match.flash.atMs + config.connectionMs : 0);
+            const wait = persistedCooldown - current;
+            if (wait > 0) {
+                queuedPairTimer = window.setTimeout(flushQueuedPair, Math.ceil(wait));
                 return;
-            const first = selected;
+            }
+            clearQueuedPair();
+            pendingPair = predictPair(match, pair);
+            window.setTimeout(render, config.connectionMs);
+            void send("/api/online/action", { matchId: match.id, kind: "pair", first: pair.first.index, second: pair.second.index });
+        }
+        function selectTile(index) {
+            const match = snapshot.match;
+            if (snapshot.status !== "playing" || !match || tiles[index].disabled || queuedPair
+                || pendingPair?.first.index === index || pendingPair?.second.index === index)
+                return;
+            const choice = { index, pairId: match.tiles[index].pairId };
+            if (selected === null || selected.index === index) {
+                selected = selected?.index === index ? null : choice;
+                render();
+                return;
+            }
+            queuedPair = { matchId: match.id, first: selected, second: choice };
             selected = null;
-            pendingPair = predictPair(match, first, index);
-            void send("/api/online/action", { matchId: match.id, kind: "pair", first, second: index });
+            flushQueuedPair();
+            render();
         }
         for (let index = 0; index < 64; index++) {
             const button = document.createElement("button");
